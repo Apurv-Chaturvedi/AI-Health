@@ -3,7 +3,7 @@
 ## Project overview
 - Personalized 7-day AI meal planner for adults
 - Collects age, gender, height, weight, activity level, goal → calculates BMR & TDEE (Mifflin-St Jeor)
-- User picks diet type (vegetarian/vegan/non-veg), meat exclusions, allergies, and 3 favorite cuisines
+- User picks diet type (vegetarian/vegan/non-veg), meat exclusions, allergies, and 1–3 favorite cuisines
 - Calls Claude API (Haiku 4.5) to generate a full 7-day meal plan with recipes, ingredients, instructions, and macros
 - Users can download the plan as a PDF (jsPDF via CDN)
 - Pure HTML/CSS/JS — single file: `index.html`
@@ -26,23 +26,24 @@
 ## Architecture
 ```
 AI Health/
-├── index.html                  # Entire frontend (HTML + CSS + JS inline)
-├── netlify.toml                # Netlify config — functions dir, headers
-├── _headers                    # Content-Type + X-Frame-Options for iframe embedding
+├── index.html                       # Entire frontend (HTML + CSS + JS inline)
+├── netlify.toml                     # Netlify config — functions dir
+├── _headers                         # Content-Type + X-Frame-Options for iframe embedding
 ├── netlify/
-│   └── functions/
-│       └── generate.js         # Serverless function — proxies Claude API call
+│   └── edge-functions/
+│       └── generate.js              # Edge function — streams Claude API response to client
 └── CLAUDE.md
 ```
 
-## Serverless function
-- `netlify/functions/generate.mjs` — Netlify Functions v2 (ESM), streams Claude API response to client
-- Anthropic API key stored as Netlify environment variable: `ANTHROPIC_API_KEY`
-- Client calls `/.netlify/functions/generate` — never sees the key
-- No npm dependencies — uses Node native fetch and Web Streams API (`TransformStream`, `ReadableStream`)
+## Edge function (API proxy)
+- `netlify/edge-functions/generate.js` — Netlify Edge Function (Deno runtime), true streaming
+- Replaces the old `netlify/functions/generate.mjs` (regular functions had 10s timeout that cut responses)
+- Anthropic API key accessed via `Deno.env.get('ANTHROPIC_API_KEY')`
+- Client calls `/.netlify/functions/generate` — routed via `export const config = { path: '...' }`
+- No npm dependencies — uses native Deno fetch and Web Streams API
 - Calls Anthropic with `stream: true` → reads SSE events → extracts `text_delta` chunks → pipes plain text to client
-- Frontend accumulates chunks into a string, then parses as JSON at the end
-- Streaming keeps the connection alive so Netlify's function timeout never fires
+- Frontend reads complete response with `await res.text()` then parses JSON
+- Edge functions run at CDN edge nodes with no meaningful timeout ceiling for streaming
 
 ## API / AI
 - Provider: **Anthropic Claude** (console.anthropic.com) — paid tier, $20 credits
@@ -50,6 +51,7 @@ AI Health/
 - Endpoint: `https://api.anthropic.com/v1/messages`
 - Key stored in: Netlify env var `ANTHROPIC_API_KEY` (site: 6add3a7d-a920-4abd-ae5a-d0a9770738f3)
 - Key format: `sk-ant-...`
+- `max_tokens`: 8192 (full 7-day plan needs this — 4096 causes truncated JSON)
 
 ## BMR / TDEE logic
 - Formula: Mifflin-St Jeor
@@ -70,15 +72,29 @@ AI Health/
 ## 4-step UI flow
 1. **Profile** — age, gender, height (ft/in or cm), weight (lbs or kg), activity level, goal
 2. **Diet** — vegetarian / vegan / non-veg; meat exclusions; allergies
-3. **Cuisines** — pick exactly 3 from 12 options
+3. **Cuisines** — pick 1–3 from 12 options (previously required exactly 3)
 4. **Results** — loading state → 7-day plan with day tabs, macro summary, expandable meal cards, PDF download
+
+## Cuisine selection
+- Min 1, max 3 cuisines — user can proceed with just 1 selected
+- Cards lock (greyed out) once 3 are selected
+- Icons are food emojis (🍛 🍝 🌮 etc.), NOT flag emojis — flag emojis render as country codes (IN, GR) on Windows/Chrome/Edge
 
 ## PDF download
 - Uses jsPDF loaded via CDN (`https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js`)
 - Generates multi-page A4 PDF client-side
 - Includes: profile summary, all 7 days, per-day macros, all meals with ingredients + instructions
 - Footer shows site URL and page numbers
-- Triggered by "⬇ Download PDF" button on results page
+- All text passed through `safe()` helper to strip non-Latin-1 chars (emojis) — jsPDF Helvetica font only supports U+0000–U+00FF; emojis throw in Chrome/Edge
+- Uses blob URL + synchronous `a.click()` — avoids jsPDF's internal `setTimeout` which loses user gesture context in Chrome
+- `URL.revokeObjectURL` delayed 2s so browser has time to start download
+- Old Edge: `navigator.msSaveBlob` fallback
+
+## PDF in Notion / sandboxed iframes
+- Notion sandboxes embeds without `allow-downloads` — file downloads are blocked by the browser
+- When iframe is detected (`window.self !== window.top`), button label changes to "↗ View PDF in new tab"
+- Clicking opens the PDF as a blob URL in a new browser tab — user saves with Ctrl+S / Cmd+S
+- Nothing can be done to force a download from inside Notion — this is Notion's policy
 
 ## Embedding in Notion / Super
 - Notion: type `/embed` → paste `https://mealplanner-ai.netlify.app`
@@ -107,12 +123,16 @@ AI Health/
 - Netlify zip deploy API does NOT process serverless functions — must use Git-connected deploy OR `npx netlify-cli deploy --prod`
 - GitHub push protection blocks commits containing API keys — never hardcode keys in source
 - jsPDF CDN must be loaded before the `<script>` block that calls `window.jspdf`
-- Claude API response shape differs from Groq/OpenAI: text is at `data.content[0].text` not `data.choices[0].message.content`
-- Netlify function timeout (even at 26s max) is not enough for a full 7-day plan — must use streaming to keep the connection alive
-- Streaming requires Netlify Functions v2 (ESM, `export default`) — use `.mjs` extension, no package.json needed
-- Frontend must read `res.body.getReader()` in a loop to accumulate streaming chunks before parsing JSON
-- After adding a new Netlify env var, must trigger a redeploy for it to take effect (env vars don't auto-redeploy)
-- `npx netlify-cli deploy --prod --build false` deploys files directly but may not always pick up `netlify.toml` config changes — prefer `git push` for config changes
+- `timeout = 26` under `[functions]` in netlify.toml is INVALID syntax — caused 502 on all requests; removed
+- Regular Netlify functions (v1 and v2) are buffered by CDN and cut off at 10s free-plan timeout — use Edge Functions for streaming
+- Edge functions use Deno: `Deno.env.get('KEY')` not `process.env.KEY`
+- `export const config = { path: '/.netlify/functions/generate' }` routes edge function to the regular functions URL path
+- jsPDF only supports Latin-1 (U+0000–U+00FF) with default fonts — emojis in meal text throw in Chrome/Edge; strip with `safe()` before `doc.text()`
+- jsPDF's `doc.save()` uses `setTimeout(() => a.click(), 0)` internally — loses user gesture context in Chrome; use blob URL + direct synchronous click instead
+- Flag emojis don't render on Windows (Chrome/Edge) — show as two-letter codes (IN, GR); use food emojis instead
+- Notion sandboxes iframes without `allow-downloads`; downloads silently blocked — detect with `window.self !== window.top` and open blob URL in new tab
+- After adding a new Netlify env var, must trigger a redeploy for it to take effect
+- `max_tokens: 4096` truncates a full 7-day plan mid-JSON — use 8192
 
 ## Code style
 - Everything inline in `index.html` — `<style>` and `<script>` tags, no external files except jsPDF CDN
