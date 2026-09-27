@@ -10,7 +10,9 @@
 - No framework, no build step, no npm
 
 ## Live URL
-- **https://mealplanner-ai.netlify.app**
+- **https://meals.apurvchaturvedi.me** (custom subdomain, primary)
+- Fallback: https://mealplanner-ai.netlify.app (redirects to primary)
+- DNS: CNAME `meals` → `mealplanner-ai.netlify.app` at Squarespace Domains; HTTPS via Netlify Let's Encrypt (auto-renews)
 - Hosted on Netlify, connected to GitHub for auto-deploy on push
 
 ## GitHub
@@ -97,7 +99,7 @@ AI Health/
 - Nothing can be done to force a download from inside Notion — this is Notion's policy
 
 ## Embedding in Notion / Super
-- Notion: type `/embed` → paste `https://mealplanner-ai.netlify.app`
+- Notion: type `/embed` → paste `https://meals.apurvchaturvedi.me`
 - `_headers` file sets `X-Frame-Options: ALLOWALL` and `Content-Security-Policy: frame-ancestors *`
 - `Content-Type: text/html` is also forced via `_headers` (required — Netlify zip deploys defaulted to text/plain)
 

@@ -1399,7 +1399,7 @@ function _buildPDF() {
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     doc.setFontSize(7); doc.setTextColor(...MID);
-    doc.text('ai-health-planner.netlify.app', margin, pageH - 6);
+    doc.text('meals.apurvchaturvedi.me', margin, pageH - 6);
     doc.text(`Page ${i} of ${total}`, pageW - margin, pageH - 6, { align:'right' });
   }
 
