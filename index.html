@@ -593,6 +593,38 @@
       .chip-grid     { grid-template-columns: repeat(2, 1fr); }
       .card          { padding: 22px 14px; }
     }
+
+    /* ── Email gate ── */
+    .d-tab.locked { color: var(--gray-400); }
+    .gate {
+      margin-top: 18px; padding: 20px; border-radius: 16px;
+      background: var(--green-bg); border: 2px solid var(--green-border);
+      text-align: center;
+    }
+    .gate-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+    .gate-sub { font-size: 0.85rem; color: var(--gray-500); margin-bottom: 14px; line-height: 1.5; }
+    .gate-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .gate-row input[type=email] {
+      flex: 1 1 200px; padding: 12px 14px; border-radius: 12px;
+      border: 2px solid var(--gray-200); font: inherit; font-size: 0.95rem; min-width: 0;
+    }
+    .gate-row input[type=email]:focus { outline: none; border-color: var(--green); }
+    .gate-row .btn { flex: 0 0 auto; }
+    .gate-consent {
+      display: flex; gap: 8px; align-items: flex-start; text-align: left;
+      font-size: 0.78rem; color: var(--gray-500); margin-top: 12px; line-height: 1.45; cursor: pointer;
+    }
+    .gate-consent input { margin-top: 2px; accent-color: var(--green); }
+    .gate-fine { font-size: 0.72rem; color: var(--gray-400); margin-top: 10px; line-height: 1.4; }
+    .gate-fine a { color: inherit; }
+    .gate .err-msg { text-align: left; }
+    .coach-cta {
+      margin-top: 16px; padding: 16px 18px; border-radius: 16px;
+      border: 2px solid var(--gray-200); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    }
+    .coach-cta-text { font-size: 0.88rem; line-height: 1.45; flex: 1 1 220px; }
+    .coach-cta-text b { display: block; font-size: 0.95rem; }
+    #coach-link { text-decoration: none; }
   </style>
 </head>
 <body>
@@ -877,6 +909,32 @@
         <div class="day-tabs" id="day-tabs"></div>
         <div class="day-macros" id="day-macros"></div>
         <div class="meal-list" id="meal-list"></div>
+
+        <!-- Email gate: days 2–7 + PDF unlock -->
+        <div class="gate hidden" id="gate">
+          <div class="gate-title">🔓 Unlock your full 7-day plan</div>
+          <div class="gate-sub">Enter your email to see Tuesday–Sunday and download your plan as a PDF. Free, instant, no spam.</div>
+          <form id="gate-form" onsubmit="submitLead(event)" novalidate>
+            <div class="gate-row">
+              <input type="email" id="gate-email" placeholder="you@email.com" autocomplete="email" required />
+              <button type="submit" class="btn btn-primary" id="gate-btn">Unlock plan →</button>
+            </div>
+            <div class="err-msg" id="gate-e">Please enter a valid email address</div>
+            <label class="gate-consent">
+              <input type="checkbox" id="gate-consent" />
+              <span>Also send me occasional health &amp; lifestyle tips from Apurv. Unsubscribe anytime.</span>
+            </label>
+            <!-- Honeypot: hidden from people, bots fill it in -->
+            <p style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave this empty <input name="bot-field" id="gate-bot" tabindex="-1" autocomplete="off" /></label></p>
+          </form>
+          <div class="gate-fine" id="gate-fine">We store your email, goal, diet and cuisines — never your height, weight or age.</div>
+        </div>
+
+        <!-- Coaching CTA (shown after unlock) -->
+        <div class="coach-cta hidden" id="coach-cta">
+          <div class="coach-cta-text"><b>Want help sticking to it?</b>I coach busy people to build habits that last — food, training, sleep and stress.</div>
+          <a class="btn btn-primary" id="coach-link" target="_top" rel="noopener">Book a free call →</a>
+        </div>
         <p style="font-size:0.72rem;color:var(--gray-400);margin-top:18px;line-height:1.5;text-align:center;">
           ⚠️ TDEE is an estimate based on the Mifflin-St Jeor equation and may vary by ±200–300 cal depending on individual metabolism, muscle mass, and daily variation. Use these meals as a guide and adjust portions to how you feel.
         </p>
@@ -891,8 +949,26 @@
 
 </div><!-- /container -->
 
+<!-- Netlify Forms detection: this hidden form defines the fields Netlify stores.
+     Real submissions are sent from submitLead() via fetch. -->
+<form name="meal-plan-lead" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="email" name="email" />
+  <input type="text" name="marketing_consent" />
+  <input type="text" name="goal" />
+  <input type="text" name="diet" />
+  <input type="text" name="cuisines" />
+  <input type="text" name="source" />
+  <input type="text" name="bot-field" />
+</form>
+
 <script>
 const API_URL = '/.netlify/functions/generate';
+const COACH_URL   = 'https://apurvchaturvedi.me/coach';  // coaching landing page
+const PRIVACY_URL = '';  // add privacy notice URL when ready — shown under the email form
+
+/* ── Email gate state (remembered per browser) ── */
+let UNLOCKED = false;
+try { UNLOCKED = localStorage.getItem('mp_unlocked') === '1'; } catch (e) {}
 
 const CUISINES = [
   { name:'Indian',         flag:'🍛' },
@@ -912,12 +988,7 @@ const CUISINES = [
 /* ── Iframe detection (Notion embed, etc.) ── */
 let IN_IFRAME = false;
 try { IN_IFRAME = window.self !== window.top; } catch (e) { IN_IFRAME = true; }
-if (IN_IFRAME) {
-  document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.getElementById('pdf-btn');
-    if (btn) btn.textContent = '↗ View PDF in new tab';
-  });
-}
+
 
 /* ── App state ── */
 const S = {
@@ -1102,67 +1173,18 @@ async function generate() {
   document.getElementById('ld-tdee').textContent   = S.tdee.toLocaleString();
   document.getElementById('ld-target').textContent = S.target.toLocaleString();
 
-  const dietLabel = { vegetarian:'vegetarian', vegan:'vegan', nonveg:'non-vegetarian' }[S.diet];
-  const exclStr   = S.excl.length    ? `Exclude meats: ${S.excl.join(', ')}.` : '';
-  const allerStr  = S.allergy.length ? `Allergies/intolerances: ${S.allergy.join(', ')}.` : '';
-  const goalStr   = { maintain:'maintain weight', lose:'lose weight (calorie deficit)', gain:'build muscle (calorie surplus)' }[S.goal];
-
-  const prompt = `Create a personalized 7-day meal plan for an adult with the following profile:
-- Age: ${S.age}, Gender: ${S.gender}
-- BMR: ${S.bmr} kcal/day, TDEE: ${S.tdee} kcal/day
-- Daily calorie target: ${S.target} kcal (goal: ${goalStr})
-- Diet: ${dietLabel}
-${exclStr}
-${allerStr}
-- Favorite cuisines: ${S.cuisines.join(', ')}
-
-Requirements:
-- Total daily calories per day should be close to ${S.target}
-- High protein: at least ${Math.round(S.target * 0.30 / 4)}g protein per day (30 % of calories)
-- All meals easy to prepare (under 30 minutes)
-- 4 meals per day: breakfast, lunch, dinner, snack
-- Rotate between the preferred cuisine(s) throughout the week
-- Practical, accessible ingredients
-
-Return ONLY a valid JSON object with NO markdown fences, no extra text. Use this exact structure:
-{
-  "weekPlan": [
-    {
-      "day": "Monday",
-      "totalCalories": 2000,
-      "totalProtein": 150,
-      "totalCarbs": 200,
-      "totalFat": 60,
-      "meals": {
-        "breakfast": {
-          "name": "Masala Omelette",
-          "emoji": "🍳",
-          "calories": 380,
-          "protein": 28,
-          "carbs": 10,
-          "fat": 20,
-          "prepTime": "10 mins",
-          "ingredients": ["3 large eggs", "1 small onion, diced", "1 green chilli, sliced", "fresh coriander", "salt and pepper", "1 tsp oil"],
-          "instructions": ["Beat eggs with salt and pepper.", "Heat oil in a pan over medium heat.", "Add onion and chilli, sauté 2 mins.", "Pour in eggs and cook until set, about 3 mins.", "Top with coriander and fold."]
-        },
-        "lunch": { "name":"...", "emoji":"🍱", "calories":550, "protein":45, "carbs":60, "fat":18, "prepTime":"20 mins", "ingredients":[], "instructions":[] },
-        "dinner": { "name":"...", "emoji":"🍽️", "calories":650, "protein":50, "carbs":70, "fat":22, "prepTime":"25 mins", "ingredients":[], "instructions":[] },
-        "snack":  { "name":"...", "emoji":"🍎", "calories":200, "protein":15, "carbs":25, "fat":5,  "prepTime":"5 mins",  "ingredients":[], "instructions":[] }
-      }
-    }
-  ]
-}
-Fill all 7 days (Monday–Sunday) with complete, varied meals.`;
-
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // Prompt is built server-side from these validated inputs (see edge function)
       body: JSON.stringify({
-        model: 'claude-haiku-4-5',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.75,
-        max_tokens: 8192
+        profile: {
+          age: S.age, gender: S.gender,
+          bmr: S.bmr, tdee: S.tdee, target: S.target,
+          goal: S.goal, diet: S.diet,
+          excl: S.excl, allergy: S.allergy, cuisines: S.cuisines
+        }
       })
     });
 
@@ -1204,15 +1226,87 @@ function renderPlan() {
   S.plan.forEach((d, i) => {
     const t = document.createElement('button');
     t.className = 'd-tab' + (i===0 ? ' active' : '');
-    t.textContent = d.day.slice(0,3);
+    t.textContent = d.day.slice(0,3) + (!UNLOCKED && i > 0 ? ' 🔒' : '');
+    if (!UNLOCKED && i > 0) t.classList.add('locked');
     t.addEventListener('click', () => showDay(i));
     tabsEl.appendChild(t);
   });
 
   showDay(0);
+  updateGate();
+}
+
+/* ── Email gate ── */
+function updateGate() {
+  document.getElementById('gate').classList.toggle('hidden', UNLOCKED);
+  const cta = document.getElementById('coach-cta');
+  cta.classList.toggle('hidden', !UNLOCKED || !COACH_URL);
+  if (COACH_URL) document.getElementById('coach-link').href = COACH_URL + '?utm_source=meal_planner';
+  const btn = document.getElementById('pdf-btn');
+  if (btn) btn.textContent = !UNLOCKED ? '🔒 Unlock PDF' : (IN_IFRAME ? '↗ View PDF in new tab' : '⬇ Download PDF');
+  document.querySelectorAll('.d-tab').forEach((t, i) => {
+    if (UNLOCKED && S.plan) { t.classList.remove('locked'); t.textContent = S.plan[i].day.slice(0,3); }
+  });
+  if (PRIVACY_URL) {
+    const f = document.getElementById('gate-fine');
+    if (!f.querySelector('a')) f.insertAdjacentHTML('beforeend', ` <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy notice</a>`);
+  }
+}
+
+function showGate() {
+  const g = document.getElementById('gate');
+  g.classList.remove('hidden');
+  g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => document.getElementById('gate-email').focus({ preventScroll: true }), 400);
+}
+
+async function submitLead(e) {
+  e.preventDefault();
+  const emailEl = document.getElementById('gate-email');
+  const email = emailEl.value.trim();
+  const errEl = document.getElementById('gate-e');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    errEl.textContent = 'Please enter a valid email address';
+    showE('gate-e'); setErr(emailEl, true); return;
+  }
+  hideE('gate-e'); setErr(emailEl, false);
+
+  const btn = document.getElementById('gate-btn');
+  btn.disabled = true; btn.textContent = 'Unlocking…';
+
+  const data = new URLSearchParams({
+    'form-name': 'meal-plan-lead',
+    'email': email,
+    'marketing_consent': document.getElementById('gate-consent').checked ? 'yes' : 'no',
+    'goal': S.goal || '',
+    'diet': S.diet || '',
+    'cuisines': S.cuisines.join(', '),
+    'source': (IN_IFRAME ? 'embed' : 'direct') + (document.referrer ? ' | ' + document.referrer : ''),
+    'bot-field': document.getElementById('gate-bot').value,
+  });
+
+  try {
+    const res = await fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: data.toString(),
+    });
+    if (!res.ok) throw new Error('Form error ' + res.status);
+    UNLOCKED = true;
+    try { localStorage.setItem('mp_unlocked', '1'); } catch (e) {}
+    updateGate();
+    showDay(1);
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = 'Something went wrong — please try again.';
+    showE('gate-e');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Unlock plan →';
+  }
 }
 
 function showDay(idx) {
+  if (!UNLOCKED && idx > 0) { showGate(); return; }
   S.day = idx;
   document.querySelectorAll('.d-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
   const d = S.plan[idx];
@@ -1271,6 +1365,7 @@ function showDay(idx) {
 }
 
 function downloadPDF() {
+  if (!UNLOCKED) { showGate(); return; }
   if (!window.jspdf) {
     alert('PDF library not loaded yet — please wait a moment and try again.');
     return;

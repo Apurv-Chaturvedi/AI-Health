@@ -37,7 +37,23 @@ AI Health/
 └── CLAUDE.md
 ```
 
+## Email gate (lead capture) — added 2026-12
+- Results show Day 1 + BMR/TDEE free; days 2–7 tabs and the PDF button are locked (🔒) until an email is entered
+- Submits via fetch (urlencoded POST to `/`) to **Netlify Forms**, form name `meal-plan-lead`
+- Hidden static `<form data-netlify="true">` at the bottom of `index.html` defines the fields so Netlify detects the form at deploy
+- **Form detection must be enabled** in Netlify: Site configuration → Forms → Enable form detection, then redeploy
+- Fields stored: email, marketing_consent (yes/no — optional tickbox, unticked by default), goal, diet, cuisines, source (embed/direct + referrer)
+- Never stored: height, weight, age (health data — keep it out)
+- Honeypot field `bot-field` (`netlify-honeypot`) drops bot submissions
+- Unlock remembered per browser in localStorage (`mp_unlocked`)
+- After unlock: coaching CTA linking to `COACH_URL` (https://apurvchaturvedi.me/coach, `target=_top` so it escapes iframes). Set `COACH_URL = ''` to hide it
+- `PRIVACY_URL` constant: set it to show a privacy-notice link under the form
+- Only email people who ticked marketing_consent = yes
+
 ## Edge function (API proxy)
+- **Security (2026-12):** the client sends only `{ profile: {...} }`; the prompt, model and max_tokens are fixed server-side. Inputs are whitelisted/range-checked (400 on anything else)
+- Origin allowlist: meals.apurvchaturvedi.me, apurvchaturvedi.me, mealplanner-ai.netlify.app (+ deploy previews), localhost — others get 403
+- Best-effort rate limit: 5 plans/hour per IP (in-memory per edge isolate, not global). Real cost ceiling = monthly spend limit in the Anthropic console
 - `netlify/edge-functions/generate.js` — Netlify Edge Function (Deno runtime), true streaming
 - Replaces the old `netlify/functions/generate.mjs` (regular functions had 10s timeout that cut responses)
 - Anthropic API key accessed via `Deno.env.get('ANTHROPIC_API_KEY')`
