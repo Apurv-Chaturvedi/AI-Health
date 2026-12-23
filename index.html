@@ -587,6 +587,8 @@
       outline: 3px solid var(--green); outline-offset: 2px;
     }
 
+    .floor-note { font-size: 0.8rem; color: var(--gray-600); margin-top: 12px; text-align: center; line-height: 1.45; }
+
     /* Utility */
     .hidden { display: none !important; }
 
@@ -886,6 +888,7 @@
         <div class="stat-item"><div class="stat-val" id="ld-tdee">—</div><div class="stat-lbl">TDEE (cal/day)</div></div>
         <div class="stat-item"><div class="stat-val" id="ld-target">—</div><div class="stat-lbl">Your Target</div></div>
       </div>
+      <p class="floor-note hidden"></p>
     </div>
 
     <!-- Error -->
@@ -910,6 +913,7 @@
           <div class="stat-item"><div class="stat-val" id="pl-tdee">—</div><div class="stat-lbl">TDEE</div></div>
           <div class="stat-item"><div class="stat-val" id="pl-target">—</div><div class="stat-lbl">Daily Target</div></div>
         </div>
+        <p class="floor-note hidden"></p>
       </div>
 
       <div class="card">
@@ -1194,6 +1198,14 @@ async function generate() {
   S.bmr    = computeBMR();
   S.tdee   = computeTDEE(S.bmr);
   S.target = S.goal==='lose' ? S.tdee-300 : S.goal==='gain' ? S.tdee+300 : S.tdee;
+  // Safety floor: don't plan below common minimums (1,500 kcal men, 1,200 kcal women/other)
+  S.floor   = S.gender === 'male' ? 1500 : 1200;
+  S.floored = S.target < S.floor;
+  if (S.floored) S.target = S.floor;
+  document.querySelectorAll('.floor-note').forEach(n => {
+    n.textContent = `Your target is set to ${S.floor.toLocaleString()} cal, the lowest daily amount we plan for without medical advice.`;
+    n.classList.toggle('hidden', !S.floored);
+  });
 
   goStep(4);
   document.getElementById('s4-loading').classList.remove('hidden');
