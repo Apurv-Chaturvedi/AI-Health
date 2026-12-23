@@ -1,772 +1,565 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meal Planner</title>
+  <title>Meal planner · Apurv Chaturvedi</title>
+  <meta name="claude:search" content="A seven-day meal planner. You enter your age, height, weight, activity and goal, pick a diet and up to three cuisines, and get a week of meals with recipes and macros matched to your daily calorie target. Ivory editorial look with a serif headline, mono labels and a forest green accent." />
+  <meta name="theme-color" content="#F5F1E8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%231e4c46'/%3E%3Cg transform='translate(9 6) scale(.82)'%3E%3Cg fill='%23f5f1e8'%3E%3Crect x='-6.5' y='-42' width='13' height='50' rx='6.5' transform='translate(41 52) rotate(-15)'/%3E%3Crect x='-6.5' y='-44' width='13' height='52' rx='6.5' transform='translate(57 51) rotate(13)'/%3E%3Crect x='30' y='46' width='40' height='40' rx='14'/%3E%3C/g%3E%3Cg fill='%23f5f1e8' stroke='%231e4c46' stroke-width='3' stroke-linejoin='round'%3E%3Crect x='-6' y='0' width='12' height='27' rx='6' transform='translate(60 47) rotate(14)'/%3E%3Crect x='-5.5' y='0' width='11' height='23' rx='5.5' transform='translate(70 51) rotate(20)'/%3E%3Crect x='-6.5' y='-6.5' width='34' height='13' rx='6.5' transform='translate(29 77) rotate(-24)'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+    /* Apurv Chaturvedi brand: ivory ground, forest accent, Newsreader / Hanken Grotesk / IBM Plex Mono.
+       Tokens match the design system and the staging site. */
     :root {
-      --green:        #16a34a;
-      --green-mid:    #22c55e;
-      --green-light:  #dcfce7;
-      --green-border: #bbf7d0;
-      --green-bg:     #f0fdf4;
-      --purple:       #7c3aed;
-      --gray-50:      #f9fafb;
-      --gray-100:     #f3f4f6;
-      --gray-200:     #e5e7eb;
-      --gray-300:     #d1d5db;
-      --gray-400:     #6b7280; /* was #9ca3af: too faint for text (fails WCAG AA contrast) */
-      --gray-500:     #6b7280;
-      --gray-600:     #4b5563;
-      --gray-700:     #374151;
-      --gray-800:     #1f2937;
-      --gray-900:     #111827;
-      --red:          #ef4444;
-      --red-bg:       #fef2f2;
-      --r:            12px;
-      --rl:           16px;
-      --rxl:          20px;
-      --sh:           0 4px 16px rgba(0,0,0,0.08);
-      --sh-sm:        0 1px 4px rgba(0,0,0,0.06);
+      color-scheme: light;
+      --surface: #F5F1E8; --paper: #FBF9F4; --tint: #ECE5D8; --line: #D9D0C0;
+      --ink: #16130F; --ink-2: #3D3831; --muted: #6B6458;
+      --forest: #1E4C46; --on-forest: #F5F1E8; --rust: #B23A0B; --brass: #8A6A2F;
+      --sage: #2A7464; --mist: #E6EEEA;
+      --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+      --sans: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+      --r: 2px;
     }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme=light]) {
+        color-scheme: dark;
+        --surface: #13110E; --paper: #1C1915; --tint: #262119; --line: #3A332A;
+        --ink: #F3EEE4; --ink-2: #CFC7B9; --muted: #A39A8B;
+        --forest: #8CC4B4; --on-forest: #13110E; --rust: #E58A55; --brass: #C9A866;
+        --sage: #79C2AC; --mist: #1B2824;
+      }
+    }
+    :root[data-theme=dark] {
+      color-scheme: dark;
+      --surface: #13110E; --paper: #1C1915; --tint: #262119; --line: #3A332A;
+      --ink: #F3EEE4; --ink-2: #CFC7B9; --muted: #A39A8B;
+      --forest: #8CC4B4; --on-forest: #13110E; --rust: #E58A55; --brass: #C9A866;
+      --sage: #79C2AC; --mist: #1B2824;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 
     body {
       min-height: 100vh;
-      background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 35%, #f0f9ff 65%, #faf5ff 100%);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: var(--gray-800);
-      padding-bottom: 60px;
+      background: var(--surface);
+      color: var(--ink);
+      font: 400 17px/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
+    button, input { font: inherit; color: inherit; }
 
     /* ── Header ── */
     .app-header {
-      background: #fff;
-      border-bottom: 1px solid var(--gray-200);
-      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 20px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: var(--sh-sm);
     }
-
     .logo {
-      font-size: 1.25rem;
-      font-weight: 800;
-      background: linear-gradient(135deg, var(--green), var(--purple));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      display: inline-flex; align-items: center; gap: 10px;
+      font: 500 21px/1 var(--serif); letter-spacing: -0.01em; color: var(--ink);
+      text-decoration: none;
     }
+    .mark { width: 26px; height: 26px; flex: none; }
+    .tagline, .mono {
+      font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+    }
+    .tagline { margin-left: auto; text-align: right; }
 
-    .tagline {
-      font-size: 0.78rem;
-      color: var(--gray-400);
-      margin-left: auto;
+    .preview-note {
+      background: var(--tint); border-bottom: 1px solid var(--line);
+      padding: 8px 20px; text-align: center;
     }
 
     /* ── Container ── */
-    .container {
-      max-width: 660px;
-      margin: 0 auto;
-      padding: 28px 16px;
-    }
+    .container { max-width: 680px; margin: 0 auto; padding: 36px 20px 24px; }
 
-    /* ── Progress ── */
-    .progress-wrap { margin-bottom: 28px; }
-
-    .step-track {
-      display: flex;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
+    /* ── Progress: the dot tracker ── */
+    .progress-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+    .step-track { display: flex; align-items: center; gap: 8px; }
     .s-dot {
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      border: 2px solid var(--gray-300);
-      background: #fff;
-      color: var(--gray-400);
-      font-size: 12px;
-      font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      transition: all 0.25s;
-      position: relative; z-index: 1;
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 1.5px solid var(--muted); background: transparent;
+      transition: background-color .2s, border-color .2s;
     }
+    .s-dot.done { background: var(--forest); border-color: var(--forest); }
+    .s-dot.active { background: var(--rust); border-color: var(--rust); }
+    .s-line { width: 18px; height: 1px; background: var(--line); }
+    .s-line.done { background: var(--forest); }
+    .step-labels { font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .step-labels b { font-weight: 500; color: var(--ink); }
 
-    .s-dot.active { border-color: var(--green); background: var(--green); color: #fff; }
-    .s-dot.done   { border-color: var(--green); background: var(--green); color: #fff; }
-
-    .s-line {
-      flex: 1;
-      height: 2px;
-      background: var(--gray-200);
-      transition: background 0.25s;
+    /* ── Section opener ── */
+    .eyebrow {
+      display: flex; flex-direction: column; gap: 10px;
+      font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+      margin-bottom: 14px;
     }
-    .s-line.done { background: var(--green); }
-
-    .step-labels {
-      display: flex;
-      justify-content: space-between;
-      padding: 0 0px;
-    }
-
-    .s-lbl {
-      width: 30px;
-      text-align: center;
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--gray-400);
-    }
-    .s-lbl.active { color: var(--green); font-weight: 700; }
-
-    /* ── Card ── */
-    .card {
-      background: #fff;
-      border-radius: var(--rxl);
-      box-shadow: var(--sh);
-      padding: 28px 24px;
-      margin-bottom: 20px;
-    }
+    .eyebrow::after { content: ""; width: 28px; height: 1px; background: var(--brass); }
 
     .card-title {
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: var(--gray-900);
-      margin-bottom: 4px;
+      font: 500 clamp(34px, 7vw, 48px)/1.04 var(--serif);
+      letter-spacing: -0.02em; color: var(--ink); margin-bottom: 12px;
+      font-optical-sizing: auto;
     }
+    .card-title em { font-style: italic; font-weight: 400; color: var(--rust); }
+    .card-sub { font-size: 18px; line-height: 1.5; color: var(--ink-2); margin-bottom: 32px; max-width: 560px; }
 
-    .card-sub {
-      font-size: 0.83rem;
-      color: var(--gray-500);
-      margin-bottom: 24px;
-    }
+    /* ── Card ── */
+    .card { margin-bottom: 24px; }
+    .form-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 28px 24px; }
 
     /* ── Inputs ── */
-    .field { margin-bottom: 18px; }
-
-    .field > label, .field-label {
+    .field { margin-bottom: 26px; }
+    .field:last-of-type { margin-bottom: 0; }
+    .field > label, .field-label, .sec-label {
       display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--gray-500);
-      margin-bottom: 8px;
+      font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
     }
+    .sec-sub { font-size: 15px; color: var(--ink-2); margin: -4px 0 12px; }
+    .sec-spacer { margin-top: 30px; }
 
-    input[type="number"] {
-      width: 100%;
-      padding: 11px 14px;
-      border: 2px solid var(--gray-200);
-      border-radius: var(--r);
-      font-size: 16px; /* 16px stops iPhone Safari zooming in on focus */
-      color: var(--gray-800);
-      background: var(--gray-50);
-      outline: none;
-      transition: border-color 0.2s, background 0.2s;
+    input[type="number"], input[type="email"] {
+      width: 100%; height: 50px; padding: 0 14px;
+      border: 1px solid var(--line); border-radius: var(--r);
+      font: 500 17px/1 var(--mono); color: var(--ink);
+      background: var(--surface); outline: none;
+      transition: border-color .15s;
       -moz-appearance: textfield;
     }
+    input[type="email"] { font-family: var(--sans); font-weight: 400; }
+    input::placeholder { color: var(--muted); opacity: .7; }
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
-    input[type="number"]:focus { border-color: var(--green); background: #fff; }
-    input[type="number"].err { border-color: var(--red); background: var(--red-bg); }
-
-    .err-msg {
-      font-size: 0.73rem;
-      color: var(--red);
-      margin-top: 4px;
-      display: none;
+    input:focus { border-color: var(--ink); }
+    input:focus-visible, button:focus-visible, .sel-card:focus-visible, .cuis-card:focus-visible, .chip:focus-within {
+      outline: 2px solid var(--forest); outline-offset: 2px;
     }
+    input.err { border-color: var(--rust); }
+
+    .err-msg { font-size: 14px; color: var(--rust); margin-top: 6px; display: none; }
     .err-msg.show { display: block; }
 
-    /* Two-column row */
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
 
-    /* Suffix input */
     .suf-wrap { position: relative; }
-    .suf-wrap input { padding-right: 42px; }
-    .suf { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-weight: 600; color: var(--gray-400); pointer-events: none; }
+    .suf-wrap input { padding-right: 44px; }
+    .suf { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
 
-    /* Unit toggle */
     .unit-row { display: flex; align-items: stretch; gap: 8px; }
     .unit-row > .field-input { flex: 1; }
-
-    .u-toggle {
-      display: flex;
-      border: 2px solid var(--gray-200);
-      border-radius: var(--r);
-      overflow: hidden;
-      background: var(--gray-50);
-      flex-shrink: 0;
-    }
+    .u-toggle { display: flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; flex-shrink: 0; height: 50px; }
     .u-btn {
-      padding: 0 13px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--gray-500);
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      transition: all 0.2s;
+      min-width: 48px; padding: 0 12px; border: 0; background: transparent; cursor: pointer;
+      font: 500 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+      transition: background-color .15s, color .15s;
     }
-    .u-btn.active { background: var(--green); color: #fff; }
+    .u-btn + .u-btn { border-left: 1px solid var(--line); }
+    .u-btn.active { background: var(--ink); color: var(--surface); }
 
-    /* Height ft+in */
-    .ftin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ftin-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
 
-    /* Pill toggle (gender) */
-    .pill-group {
-      display: flex;
-      background: var(--gray-100);
-      border-radius: 50px;
-      padding: 3px;
-      gap: 3px;
-    }
+    /* Segmented control (gender) */
+    .pill-group { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
     .pill-btn {
-      flex: 1;
-      padding: 9px;
-      border-radius: 50px;
-      border: none;
-      background: transparent;
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: var(--gray-600);
-      cursor: pointer;
-      transition: all 0.2s;
+      height: 48px; border: 0; background: transparent; cursor: pointer;
+      font: 500 15px/1 var(--sans); color: var(--ink-2);
+      transition: background-color .15s, color .15s;
     }
-    .pill-btn.active {
-      background: #fff;
-      color: var(--green);
-      font-weight: 700;
-      box-shadow: var(--sh-sm);
-    }
+    .pill-btn + .pill-btn { border-left: 1px solid var(--line); }
+    .pill-btn.active { background: var(--ink); color: var(--surface); }
 
-    /* Selection cards (activity, goal) */
-    .sel-grid { display: grid; gap: 9px; }
-    .sel-grid.cols2 { grid-template-columns: 1fr 1fr; }
-    .sel-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
-
+    /* Selection cards (activity, goal, diet) */
+    .sel-grid { display: grid; gap: 8px; }
+    .sel-grid.cols2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .sel-grid.cols3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
     .sel-card {
-      border: 2px solid var(--gray-200);
-      border-radius: var(--r);
-      padding: 13px 14px;
-      cursor: pointer;
-      background: var(--gray-50);
-      transition: all 0.2s;
+      position: relative;
+      border: 1px solid var(--line); border-radius: var(--r);
+      padding: 14px 14px 14px; cursor: pointer; background: var(--surface);
+      transition: border-color .15s, background-color .15s;
     }
-    .sel-card:hover  { border-color: var(--green-mid); background: var(--green-bg); }
-    .sel-card.picked { border-color: var(--green); background: var(--green-bg); }
-
-    .sc-title { font-size: 0.88rem; font-weight: 600; color: var(--gray-800); }
-    .sc-desc  { font-size: 0.75rem; color: var(--gray-500); margin-top: 2px; }
-
-    /* Goal cards centered */
-    .goal-card { text-align: center; }
-    .goal-card .sc-icon { font-size: 1.6rem; margin-bottom: 6px; }
-
-    /* Diet cards */
-    .diet-card { text-align: center; padding: 18px 10px; }
-    .diet-card .sc-icon { font-size: 2rem; margin-bottom: 8px; }
+    .sel-card:hover { border-color: var(--ink); }
+    .sel-card.picked { border-color: var(--forest); box-shadow: inset 0 0 0 1px var(--forest); background: var(--paper); }
+    .sel-card.picked::after {
+      content: ""; position: absolute; top: 12px; right: 12px;
+      width: 10px; height: 10px; border-radius: 999px; background: var(--forest);
+    }
+    .sc-title { font: 500 19px/1.2 var(--serif); color: var(--ink); padding-right: 14px; }
+    .sc-desc  { font-size: 14px; line-height: 1.4; color: var(--ink-2); margin-top: 4px; }
+    .sc-num   { font: 500 12px/1 var(--mono); letter-spacing: .14em; color: var(--muted); margin-bottom: 10px; }
 
     /* Checkbox chips */
-    .chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-
+    .chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
     .chip {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 12px;
-      border: 2px solid var(--gray-200);
-      border-radius: var(--r);
-      cursor: pointer;
-      background: var(--gray-50);
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: var(--gray-600);
-      transition: all 0.2s;
+      display: flex; align-items: center; gap: 10px;
+      min-height: 46px; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: var(--r);
+      cursor: pointer; background: var(--surface);
+      font-size: 15px; color: var(--ink-2);
+      transition: border-color .15s, color .15s;
       user-select: none;
     }
-    .chip:hover { border-color: var(--green-mid); }
-    .chip.on { border-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 600; }
-
+    .chip:hover { border-color: var(--ink); }
+    .chip.on { border-color: var(--forest); color: var(--ink); background: var(--paper); }
     .chip input[type="checkbox"] {
-      width: 15px; height: 15px;
-      accent-color: var(--green);
-      flex-shrink: 0;
-      cursor: pointer;
+      appearance: none; -webkit-appearance: none;
+      width: 16px; height: 16px; flex-shrink: 0; cursor: pointer;
+      border: 1.5px solid var(--muted); border-radius: var(--r); background: transparent;
+      display: grid; place-content: center;
+    }
+    .chip input[type="checkbox"]:checked { background: var(--forest); border-color: var(--forest); }
+    .chip input[type="checkbox"]:checked::after {
+      content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-forest); border-bottom: 2px solid var(--on-forest);
+      transform: translateY(-1px) rotate(-45deg);
     }
 
     /* Cuisine grid */
-    .cuisine-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-
+    .cuisine-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
     .cuis-card {
-      border: 2px solid var(--gray-200);
-      border-radius: var(--rl);
-      padding: 14px 8px;
-      text-align: center;
-      cursor: pointer;
-      background: var(--gray-50);
-      transition: all 0.2s;
+      position: relative;
+      border: 1px solid var(--line); border-radius: var(--r);
+      padding: 14px 14px 16px; cursor: pointer; background: var(--surface);
+      transition: border-color .15s, opacity .15s;
     }
-    .cuis-card:hover  { border-color: var(--green-mid); background: var(--green-bg); }
-    .cuis-card.picked { border-color: var(--green); background: var(--green-bg); }
-    .cuis-card.locked { opacity: 0.38; cursor: not-allowed; }
-    .cuis-card.locked:hover { border-color: var(--gray-200); background: var(--gray-50); }
+    .cuis-card:hover { border-color: var(--ink); }
+    .cuis-card.picked { border-color: var(--forest); box-shadow: inset 0 0 0 1px var(--forest); background: var(--paper); }
+    .cuis-card.picked::after { content: ""; position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 999px; background: var(--forest); }
+    .cuis-card.locked { opacity: .4; cursor: not-allowed; }
+    .cuis-card.locked:hover { border-color: var(--line); }
+    .cuis-flag { font: 500 12px/1 var(--mono); letter-spacing: .14em; color: var(--muted); margin-bottom: 18px; }
+    .cuis-name { font: 500 19px/1.15 var(--serif); color: var(--ink); }
 
-    .cuis-flag { font-size: 1.8rem; margin-bottom: 5px; }
-    .cuis-name { font-size: 0.78rem; font-weight: 600; color: var(--gray-700); }
-
-    .cuisine-counter {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--green-bg);
-      border: 1px solid var(--green-border);
-      color: var(--green);
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 5px 13px;
-      border-radius: 50px;
-      margin-bottom: 14px;
-    }
-
-    /* Section label inside card */
-    .sec-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--gray-500);
-      margin-bottom: 9px;
-    }
-    .sec-sub {
-      font-size: 0.75rem;
-      color: var(--gray-400);
-      margin-top: -5px;
-      margin-bottom: 9px;
-    }
-    .sec-spacer { margin-top: 22px; }
+    .cuisine-counter { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .cuisine-counter .dots { display: flex; gap: 6px; }
+    .cuisine-counter .dots i { width: 12px; height: 12px; border-radius: 999px; border: 1.5px solid var(--muted); }
+    .cuisine-counter .dots i.on { background: var(--forest); border-color: var(--forest); }
 
     /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 13px 22px;
-      border-radius: var(--r);
-      font-size: 0.93rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-      outline: none;
-      transition: all 0.2s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 50px; padding: 14px 22px;
+      border-radius: var(--r); border: 1px solid transparent;
+      font: 600 15px/1 var(--sans); letter-spacing: .01em;
+      cursor: pointer; text-decoration: none;
+      transition: background-color .15s, color .15s, border-color .15s;
     }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--green), var(--green-mid));
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(34,197,94,0.28);
-    }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(34,197,94,0.38); }
-    .btn-primary:active { transform: none; }
-    .btn-secondary { background: var(--gray-100); color: var(--gray-700); }
-    .btn-secondary:hover { background: var(--gray-200); }
+    .btn-primary { background: var(--forest); color: var(--on-forest); border-color: var(--forest); }
+    .btn-primary:hover { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .btn-primary:disabled { opacity: .6; cursor: progress; }
+    .btn-secondary { background: transparent; color: var(--ink); border-color: var(--ink); }
+    .btn-secondary:hover { background: var(--ink); color: var(--surface); }
     .btn-full { width: 100%; }
-
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 22px;
-    }
+    .btn .arr { font-family: var(--mono); font-weight: 500; }
+    .btn-row { display: flex; gap: 10px; margin-top: 28px; }
+    .btn-row .btn-secondary { flex: 0 0 auto; }
 
     /* ── Step panels ── */
     .panel { display: none; }
     .panel.show { display: block; }
 
     /* ── Step 4: loading ── */
-    .loading-wrap {
-      text-align: center;
-      padding: 40px 20px;
-    }
-    .spinner {
-      width: 52px; height: 52px;
-      border: 4px solid var(--green-border);
-      border-top-color: var(--green);
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-      margin: 0 auto 18px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .loading-title { font-size: 1.1rem; font-weight: 700; color: var(--gray-800); margin-bottom: 6px; }
-    .loading-sub { font-size: 0.83rem; color: var(--gray-500); }
+    .loading-wrap { padding: 8px 0 28px; }
+    .week-dots { display: flex; gap: 10px; margin: 8px 0 24px; }
+    .week-dots i { width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid var(--muted); animation: fill 3.5s steps(1, end) infinite; }
+    .week-dots i:nth-child(1) { animation-delay: 0s; }
+    .week-dots i:nth-child(2) { animation-delay: .5s; }
+    .week-dots i:nth-child(3) { animation-delay: 1s; }
+    .week-dots i:nth-child(4) { animation-delay: 1.5s; }
+    .week-dots i:nth-child(5) { animation-delay: 2s; }
+    .week-dots i:nth-child(6) { animation-delay: 2.5s; }
+    .week-dots i:nth-child(7) { animation-delay: 3s; }
+    @keyframes fill { 0% { background: transparent; border-color: var(--muted); } 1% { background: var(--forest); border-color: var(--forest); } }
+    .loading-title { font: 500 clamp(32px, 6.5vw, 44px)/1.05 var(--serif); letter-spacing: -0.02em; margin-bottom: 10px; }
+    .loading-sub { font-size: 18px; color: var(--ink-2); }
 
     /* Stats strip */
-    .stats-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 22px;
-      padding: 18px;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      border-radius: var(--rl);
-    }
-    .stat-item { text-align: center; }
-    .stat-val  { font-size: 1.3rem; font-weight: 800; color: var(--green); }
-    .stat-lbl  { font-size: 0.7rem; color: var(--gray-500); margin-top: 2px; font-weight: 500; }
+    .stats-cap { font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+    .stat-item { padding: 18px 12px 16px 0; }
+    .stat-item + .stat-item { padding-left: 16px; border-left: 1px solid var(--line); }
+    .stat-val { font: 600 clamp(30px, 7vw, 44px)/1 var(--serif); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: lining-nums; }
+    .stat-item.hl .stat-val { color: var(--forest); }
+    .stat-lbl { font: 500 12px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
 
     /* Error state */
-    .err-state { text-align: center; padding: 36px 20px; }
-    .err-state .err-icon { font-size: 3rem; margin-bottom: 14px; }
-    .err-state .err-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
-    .err-state .err-body  { font-size: 0.83rem; color: var(--gray-500); margin-bottom: 22px; word-break: break-word; }
+    .err-state { padding: 8px 0; }
+    .err-state .err-title { font: 500 clamp(32px, 6.5vw, 44px)/1.05 var(--serif); letter-spacing: -0.02em; margin-bottom: 12px; }
+    .err-state .err-body { font-size: 17px; color: var(--ink-2); margin-bottom: 12px; }
+    .err-state .err-detail { font: 400 13px/1.5 var(--mono); color: var(--muted); margin-bottom: 26px; word-break: break-word; }
 
     /* ── Meal plan ── */
-    .plan-header-card {
-      background: #fff;
-      border-radius: var(--rxl);
-      box-shadow: var(--sh);
-      padding: 22px 24px;
-      margin-bottom: 16px;
-    }
+    .plan-header-card { margin-bottom: 32px; }
 
-    .day-tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      margin-bottom: 18px;
-      scrollbar-width: none;
-    }
+    .day-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 20px; scrollbar-width: none; }
     .day-tabs::-webkit-scrollbar { display: none; }
-
     .d-tab {
-      flex-shrink: 0;
-      padding: 7px 14px;
-      border-radius: 50px;
-      border: 2px solid var(--gray-200);
-      background: #fff;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--gray-500);
-      cursor: pointer;
-      transition: all 0.2s;
+      flex: 1 1 0; min-width: 44px; height: 48px; padding: 0 4px;
+      border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+      background: transparent; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+      transition: color .15s, border-color .15s;
     }
-    .d-tab:hover { border-color: var(--green-mid); color: var(--green); }
-    .d-tab.active { border-color: var(--green); background: var(--green); color: #fff; }
+    .d-tab:hover { color: var(--ink); }
+    .d-tab.active { color: var(--ink); border-bottom-color: var(--forest); }
+    .d-tab svg { width: 11px; height: 11px; flex: none; }
+    .d-tab.locked { gap: 3px; }
 
-    .day-macros {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      padding: 14px 16px;
-      background: linear-gradient(135deg, var(--green-bg), #fff);
-      border: 1px solid var(--green-border);
-      border-radius: var(--rl);
-      margin-bottom: 16px;
-    }
-    .dm-item { text-align: center; }
-    .dm-val  { font-size: 1.1rem; font-weight: 800; color: var(--gray-800); }
-    .dm-val.hi { color: var(--green); }
-    .dm-lbl  { font-size: 0.68rem; color: var(--gray-500); margin-top: 1px; }
+    .day-macros { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-bottom: 20px; }
+    .dm-item { background: var(--paper); padding: 14px 12px; }
+    .dm-val { font: 500 20px/1 var(--mono); color: var(--ink); }
+    .dm-val small { font-size: 12px; color: var(--muted); margin-left: 2px; letter-spacing: .06em; }
+    .dm-val.hi { color: var(--forest); }
+    .dm-lbl { font: 500 11px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
 
-    .meal-list { display: flex; flex-direction: column; gap: 10px; }
-
-    .meal-card {
-      background: #fff;
-      border: 1px solid var(--gray-200);
-      border-radius: var(--rl);
-      overflow: hidden;
-      box-shadow: var(--sh-sm);
-    }
-
+    .meal-list { border-top: 1px solid var(--ink); }
+    .meal-card { border-bottom: 1px solid var(--line); }
     .meal-hd {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
-      cursor: pointer;
-      transition: background 0.15s;
+      width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px;
+      padding: 18px 0; cursor: pointer; background: none; border: 0; text-align: left;
     }
-    .meal-hd:hover { background: var(--gray-50); }
-
-    .meal-badge {
-      font-size: 0.65rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 3px 7px;
-      border-radius: 50px;
-      background: var(--gray-100);
-      color: var(--gray-500);
-      white-space: nowrap;
+    .meal-badge { display: block; font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .meal-emoji { display: none; }
+    .meal-info { min-width: 0; }
+    .meal-name { font: 500 22px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
+    .meal-meta { font: 500 13px/1.3 var(--mono); color: var(--ink-2); margin-top: 8px; }
+    .meal-chev {
+      width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 999px;
+      display: grid; place-content: center; color: var(--ink); transition: transform .2s, border-color .15s;
     }
+    .meal-hd:hover .meal-chev { border-color: var(--ink); }
+    .meal-chev svg { width: 14px; height: 14px; }
+    .meal-card.open .meal-chev { transform: rotate(45deg); }
 
-    .meal-emoji { font-size: 1.6rem; flex-shrink: 0; }
+    .meal-body { display: none; padding: 0 0 24px; }
+    .meal-card.open .meal-body { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 28px; }
 
-    .meal-info { flex: 1; min-width: 0; }
-    .meal-name { font-size: 0.92rem; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meal-meta { font-size: 0.75rem; color: var(--gray-500); margin-top: 2px; }
+    .prep-badge { display: none; }
+    .recipe-sec-title { font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .recipe-sec-title::after { content: ""; width: 20px; height: 1px; background: var(--brass); }
+    .ing-list { list-style: none; }
+    .ing-list li { font-size: 15px; line-height: 1.45; color: var(--ink-2); padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .ing-list li:last-child { border-bottom: 0; }
+    .step-list { list-style: none; counter-reset: s; }
+    .step-list li { font-size: 15px; line-height: 1.55; color: var(--ink-2); padding: 0 0 12px 34px; position: relative; }
+    .step-num { position: absolute; left: 0; top: 2px; font: 500 12px/1.6 var(--mono); letter-spacing: .08em; color: var(--forest); }
 
-    .meal-chev { font-size: 0.8rem; color: var(--gray-400); transition: transform 0.2s; flex-shrink: 0; }
-    .meal-card.open .meal-chev { transform: rotate(180deg); }
-
-    .meal-body {
-      display: none;
-      padding: 0 18px 18px;
-      border-top: 1px solid var(--gray-100);
-    }
-    .meal-card.open .meal-body { display: block; }
-
-    .prep-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--gray-100);
-      color: var(--gray-600);
-      font-size: 0.75rem;
-      font-weight: 500;
-      padding: 4px 10px;
-      border-radius: 50px;
-      margin-top: 14px;
-      margin-bottom: 14px;
-    }
-
-    .recipe-sec { margin-bottom: 14px; }
-    .recipe-sec-title {
-      font-size: 0.7rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--gray-500);
-      margin-bottom: 8px;
-    }
-
-    .ing-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
-    .ing-list li {
-      font-size: 0.85rem;
-      color: var(--gray-600);
-      padding-left: 16px;
-      position: relative;
-    }
-    .ing-list li::before { content: '•'; position: absolute; left: 4px; color: var(--green); font-weight: 800; }
-
-    .step-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    .step-list li {
-      font-size: 0.85rem;
-      color: var(--gray-600);
-      padding-left: 28px;
-      position: relative;
-      line-height: 1.5;
-    }
-    .step-num {
-      position: absolute;
-      left: 0; top: 1px;
-      width: 19px; height: 19px;
-      background: var(--green);
-      color: #fff;
-      border-radius: 50%;
-      font-size: 0.65rem;
-      font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
-    }
-
-
-    /* Keyboard focus ring (buttons had outline:none, cards were not focusable) */
-    .btn:focus-visible, .pill-btn:focus-visible, .u-btn:focus-visible, .d-tab:focus-visible,
-    .sel-card:focus-visible, .cuis-card:focus-visible, .meal-hd:focus-visible, .chip:focus-within {
-      outline: 3px solid var(--green); outline-offset: 2px;
-    }
-
-    .floor-note { font-size: 0.8rem; color: var(--gray-600); margin-top: 12px; text-align: center; line-height: 1.45; }
+    .floor-note { font-size: 15px; line-height: 1.5; color: var(--ink-2); margin-top: 14px; padding-left: 14px; border-left: 2px solid var(--brass); }
+    .fine { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 24px; }
 
     /* Utility */
     .hidden { display: none !important; }
-
-    /* ── Responsive ── */
-    @media (max-width: 500px) {
-      .row2          { grid-template-columns: 1fr; }
-      .sel-grid.cols3 { grid-template-columns: 1fr 1fr; }
-      .cuisine-grid  { grid-template-columns: repeat(2, 1fr); }
-      .day-macros    { grid-template-columns: repeat(2, 1fr); }
-      .chip-grid     { grid-template-columns: repeat(2, 1fr); }
-      .card          { padding: 22px 14px; }
-      .tagline       { display: none; }
-    }
+    .mob-only { display: none; }
 
     /* ── Email gate ── */
-    .d-tab.locked { color: var(--gray-400); }
-    .gate {
-      margin-top: 18px; padding: 20px; border-radius: 16px;
-      background: var(--green-bg); border: 2px solid var(--green-border);
-      text-align: center;
-    }
-    .gate-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
-    .gate-sub { font-size: 0.85rem; color: var(--gray-500); margin-bottom: 14px; line-height: 1.5; }
+    .d-tab.locked { color: var(--muted); opacity: .75; }
+    .gate { margin-top: 28px; padding: 28px 24px; background: var(--tint); border-top: 1px solid var(--ink); }
+    .gate-title { font: 500 clamp(26px, 5.5vw, 32px)/1.12 var(--serif); letter-spacing: -0.015em; margin-bottom: 10px; }
+    .gate-sub { font-size: 16px; color: var(--ink-2); margin-bottom: 18px; line-height: 1.5; }
     .gate-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .gate-row input[type=email] {
-      flex: 1 1 200px; padding: 12px 14px; border-radius: 12px;
-      border: 2px solid var(--gray-200); font: inherit; font-size: 16px; min-width: 0;
-    }
-    .gate-row input[type=email]:focus { outline: none; border-color: var(--green); }
+    .gate-row input[type=email] { flex: 1 1 220px; background: var(--paper); }
     .gate-row .btn { flex: 0 0 auto; }
-    .gate-consent {
-      display: flex; gap: 8px; align-items: flex-start; text-align: left;
-      font-size: 0.78rem; color: var(--gray-500); margin-top: 12px; line-height: 1.45; cursor: pointer;
-    }
-    .gate-consent input { margin-top: 2px; accent-color: var(--green); }
-    .gate-fine { font-size: 0.72rem; color: var(--gray-400); margin-top: 10px; line-height: 1.4; }
-    .gate-fine a { color: inherit; }
-    .gate .err-msg { text-align: left; }
-    .coach-cta {
-      margin-top: 16px; padding: 16px 18px; border-radius: 16px;
-      border: 2px solid var(--gray-200); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-    }
-    .coach-cta-text { font-size: 0.88rem; line-height: 1.45; flex: 1 1 220px; }
-    .coach-cta-text b { display: block; font-size: 0.95rem; }
+    .gate-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); margin-top: 14px; line-height: 1.45; cursor: pointer; }
+    .gate-consent input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--forest); flex: none; }
+    .gate-fine { font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.45; }
+    .gate-fine a { color: var(--forest); }
+
+    .coach-cta { margin-top: 28px; padding: 32px 24px; background: var(--forest); color: var(--on-forest); display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+    .coach-cta .eyebrow { color: var(--on-forest); opacity: .8; margin: 0; }
+    .coach-cta-text { font-size: 16px; line-height: 1.5; }
+    .coach-cta-text b { display: block; font: 500 clamp(26px, 5.5vw, 32px)/1.12 var(--serif); letter-spacing: -0.015em; margin-bottom: 8px; }
+    .coach-cta .btn { background: var(--on-forest); color: var(--forest); border-color: var(--on-forest); }
+    .coach-cta .btn:hover { background: transparent; color: var(--on-forest); }
     #coach-link { text-decoration: none; }
+
+    .plan-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .plan-actions .btn { flex: 1; }
+    .preview-pdf { font-size: 14px; color: var(--ink-2); margin-top: 10px; }
+
+    /* ── Footer ── */
+    .app-footer { max-width: 680px; margin: 24px auto 0; padding: 24px 20px 48px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .signoff { display: inline-flex; align-items: center; gap: 10px; font: italic 400 22px/1 var(--serif); color: var(--ink); }
+    .signoff .mark { width: 24px; height: 24px; }
+    .app-footer a { color: inherit; text-decoration: none; }
+    .app-footer a:hover { color: var(--forest); }
+
+    /* ── Responsive ── */
+    @media (max-width: 560px) {
+      .d-tab { letter-spacing: .06em; font-size: 11.5px; }
+      .container { padding-top: 28px; }
+      .progress-wrap { margin-bottom: 28px; }
+      .tagline { display: none; }
+      .row2 { grid-template-columns: minmax(0,1fr); }
+      .sel-grid.cols3 { grid-template-columns: minmax(0,1fr); }
+      .sel-card { padding: 12px; }
+      .sc-title { font-size: 18px; }
+      .cuisine-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .day-macros { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .chip-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .form-card { padding: 22px 16px; margin-left: -4px; margin-right: -4px; }
+      .meal-card.open .meal-body { grid-template-columns: minmax(0,1fr); gap: 18px; }
+      .stat-item + .stat-item { padding-left: 12px; }
+      .plan-actions { flex-direction: column-reverse; }
+      .goal-card .sc-desc, .diet-card .sc-desc { margin-top: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+      .week-dots i { animation: none; }
+      .week-dots i:nth-child(-n+3) { background: var(--forest); border-color: var(--forest); }
+    }
   </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="peace" viewBox="0 0 100 100"><g style="fill:var(--forest)"><rect x="-6.5" y="-42" width="13" height="50" rx="6.5" transform="translate(41 52) rotate(-15)"/><rect x="-6.5" y="-44" width="13" height="52" rx="6.5" transform="translate(57 51) rotate(13)"/><rect x="30" y="46" width="40" height="40" rx="14"/></g><g style="fill:var(--forest);stroke:var(--surface)" stroke-width="3" stroke-linejoin="round"><rect x="-6" y="0" width="12" height="27" rx="6" transform="translate(60 47) rotate(14)"/><rect x="-5.5" y="0" width="11" height="23" rx="5.5" transform="translate(70 51) rotate(20)"/><rect x="-6.5" y="-6.5" width="34" height="13" rx="6.5" transform="translate(29 77) rotate(-24)"/></g></symbol>
+</svg>
+
 <header class="app-header">
-  <span class="logo">🥗 Personalised Meal Planner by Apurv</span>
-  <span class="tagline">Personalized Meal Planner</span>
+  <span class="logo"><svg class="mark" aria-hidden="true"><use href="#peace"/></svg>Apurv Chaturvedi</span>
+  <span class="tagline">Meal planner</span>
 </header>
 
 <div class="container">
 
-  <!-- Progress bar -->
-  <div class="progress-wrap">
+  <!-- Progress: dot tracker -->
+  <div class="progress-wrap" aria-hidden="true">
     <div class="step-track">
-      <div class="s-dot active" id="dot1">1</div>
+      <div class="s-dot active" id="dot1"></div>
       <div class="s-line" id="ln1"></div>
-      <div class="s-dot" id="dot2">2</div>
+      <div class="s-dot" id="dot2"></div>
       <div class="s-line" id="ln2"></div>
-      <div class="s-dot" id="dot3">3</div>
+      <div class="s-dot" id="dot3"></div>
       <div class="s-line" id="ln3"></div>
-      <div class="s-dot" id="dot4">4</div>
+      <div class="s-dot" id="dot4"></div>
     </div>
     <div class="step-labels">
-      <span class="s-lbl active" id="lbl1">Profile</span>
-      <span class="s-lbl" id="lbl2">Diet</span>
-      <span class="s-lbl" id="lbl3">Cuisines</span>
-      <span class="s-lbl" id="lbl4">Plan</span>
+      <span class="s-lbl" id="lbl1"><b>01</b> / 04 · You</span>
+      <span class="s-lbl hidden" id="lbl2"><b>02</b> / 04 · Diet</span>
+      <span class="s-lbl hidden" id="lbl3"><b>03</b> / 04 · Cuisines</span>
+      <span class="s-lbl hidden" id="lbl4"><b>04</b> / 04 · Your week</span>
     </div>
   </div>
 
   <!-- ═══ STEP 1: Profile ═══ -->
   <div class="panel show" id="p1">
     <div class="card">
-      <div class="card-title">Tell us about you</div>
-      <div class="card-sub">We'll calculate your BMR &amp; TDEE to match your meal plan calories</div>
+      <div class="eyebrow">01 / About you</div>
+      <h1 class="card-title">A week of meals, built on <em>your numbers.</em></h1>
+      <p class="card-sub">Tell me a little about you. I work out the calories you burn in a day, then build seven days of meals around them.</p>
 
-      <div class="field">
-        <label for="age">Age (years)</label>
-        <input type="number" id="age" placeholder="e.g. 28" min="18" max="100" />
-        <div class="err-msg" id="age-e">Please enter a valid age (18–100)</div>
-      </div>
-
-      <div class="field">
-        <div class="field-label">Gender</div>
-        <div class="pill-group">
-          <button class="pill-btn active" onclick="pick(this,'gender','male')">Male</button>
-          <button class="pill-btn" onclick="pick(this,'gender','female')">Female</button>
-          <button class="pill-btn" onclick="pick(this,'gender','other')">Other</button>
+      <div class="form-card">
+        <div class="field">
+          <label for="age">Age</label>
+          <div class="suf-wrap">
+            <input type="number" id="age" placeholder="28" min="18" max="100" inputmode="numeric" />
+            <span class="suf">yrs</span>
+          </div>
+          <div class="err-msg" id="age-e">Enter an age between 18 and 100.</div>
         </div>
-      </div>
 
-      <div class="field">
-        <div class="field-label">Height</div>
-        <div class="unit-row">
-          <div class="field-input">
-            <div id="ht-ftin">
-              <div class="ftin-row">
-                <div class="suf-wrap"><input type="number" id="ht-ft" placeholder="5" min="3" max="8" aria-label="Height, feet" /><span class="suf">ft</span></div>
-                <div class="suf-wrap"><input type="number" id="ht-in" placeholder="8" min="0" max="11" aria-label="Height, inches" /><span class="suf">in</span></div>
+        <div class="field">
+          <div class="field-label">Gender</div>
+          <div class="pill-group">
+            <button class="pill-btn active" onclick="pick(this,'gender','male')">Male</button>
+            <button class="pill-btn" onclick="pick(this,'gender','female')">Female</button>
+            <button class="pill-btn" onclick="pick(this,'gender','other')">Other</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Height</div>
+          <div class="unit-row">
+            <div class="field-input">
+              <div id="ht-ftin">
+                <div class="ftin-row">
+                  <div class="suf-wrap"><input type="number" id="ht-ft" placeholder="5" min="3" max="8" inputmode="numeric" aria-label="Height, feet" /><span class="suf">ft</span></div>
+                  <div class="suf-wrap"><input type="number" id="ht-in" placeholder="8" min="0" max="11" inputmode="numeric" aria-label="Height, inches" /><span class="suf">in</span></div>
+                </div>
               </div>
+              <div class="suf-wrap hidden" id="ht-cm-wrap"><input type="number" id="ht-cm" placeholder="172" min="100" max="250" inputmode="numeric" aria-label="Height, centimetres" /><span class="suf">cm</span></div>
             </div>
-            <input type="number" id="ht-cm" placeholder="e.g. 172" min="100" max="250" class="hidden" aria-label="Height in centimetres" />
+            <div class="u-toggle">
+              <button class="u-btn active" onclick="setHtUnit('ftin',this)">ft</button>
+              <button class="u-btn" onclick="setHtUnit('cm',this)">cm</button>
+            </div>
           </div>
-          <div class="u-toggle">
-            <button class="u-btn active" onclick="setHtUnit('ftin',this)">ft</button>
-            <button class="u-btn" onclick="setHtUnit('cm',this)">cm</button>
-          </div>
+          <div class="err-msg" id="ht-e">Enter a height that looks like a real person's.</div>
         </div>
-        <div class="err-msg" id="ht-e">Please enter a valid height</div>
-      </div>
 
-      <div class="field">
-        <div class="field-label">Weight</div>
-        <div class="unit-row">
-          <div class="field-input suf-wrap">
-            <input type="number" id="wt" placeholder="e.g. 70" min="20" max="500" aria-label="Weight" />
-            <span class="suf" id="wt-suf">kg</span>
+        <div class="field">
+          <div class="field-label">Weight</div>
+          <div class="unit-row">
+            <div class="field-input suf-wrap">
+              <input type="number" id="wt" placeholder="70" min="20" max="500" inputmode="decimal" aria-label="Weight" />
+              <span class="suf" id="wt-suf">kg</span>
+            </div>
+            <div class="u-toggle">
+              <button class="u-btn" onclick="setWtUnit('lbs',this)">lbs</button>
+              <button class="u-btn active" onclick="setWtUnit('kg',this)">kg</button>
+            </div>
           </div>
-          <div class="u-toggle">
-            <button class="u-btn" onclick="setWtUnit('lbs',this)">lbs</button>
-            <button class="u-btn active" onclick="setWtUnit('kg',this)">kg</button>
-          </div>
+          <div class="err-msg" id="wt-e">Enter your weight.</div>
         </div>
-        <div class="err-msg" id="wt-e">Please enter a valid weight</div>
-      </div>
 
-      <div class="field">
-        <div class="field-label">Activity Level</div>
-        <div class="sel-grid cols2">
-          <div class="sel-card" onclick="pick(this,'activity','sedentary')">
-            <div class="sc-title">🪑 Sedentary</div>
-            <div class="sc-desc">Little or no exercise</div>
+        <div class="field">
+          <div class="field-label">How active are you?</div>
+          <div class="sel-grid cols2">
+            <div class="sel-card" tabindex="0" role="button" onclick="pick(this,'activity','sedentary')">
+              <div class="sc-title">Mostly sitting</div>
+              <div class="sc-desc">Desk job, little exercise</div>
+            </div>
+            <div class="sel-card" tabindex="0" role="button" onclick="pick(this,'activity','light')">
+              <div class="sc-title">Lightly active</div>
+              <div class="sc-desc">Exercise 1–3 days a week</div>
+            </div>
+            <div class="sel-card" tabindex="0" role="button" onclick="pick(this,'activity','moderate')">
+              <div class="sc-title">Moderately active</div>
+              <div class="sc-desc">Exercise 3–5 days a week</div>
+            </div>
+            <div class="sel-card" tabindex="0" role="button" onclick="pick(this,'activity','very')">
+              <div class="sc-title">Very active</div>
+              <div class="sc-desc">Exercise 6–7 days a week</div>
+            </div>
           </div>
-          <div class="sel-card" onclick="pick(this,'activity','light')">
-            <div class="sc-title">🚶 Lightly Active</div>
-            <div class="sc-desc">1–3 days / week</div>
-          </div>
-          <div class="sel-card" onclick="pick(this,'activity','moderate')">
-            <div class="sc-title">🏃 Moderately Active</div>
-            <div class="sc-desc">3–5 days / week</div>
-          </div>
-          <div class="sel-card" onclick="pick(this,'activity','very')">
-            <div class="sc-title">💪 Very Active</div>
-            <div class="sc-desc">6–7 days / week</div>
-          </div>
+          <div class="err-msg" id="act-e">Pick the one closest to your week.</div>
         </div>
-        <div class="err-msg" id="act-e">Please select an activity level</div>
-      </div>
 
-      <div class="field">
-        <div class="field-label">Goal</div>
-        <div class="sel-grid cols3">
-          <div class="sel-card goal-card" onclick="pick(this,'goal','maintain')">
-            <div class="sc-icon">⚖️</div>
-            <div class="sc-title">Maintain</div>
-            <div class="sc-desc">Keep current weight</div>
+        <div class="field">
+          <div class="field-label">Your goal</div>
+          <div class="sel-grid cols3">
+            <div class="sel-card goal-card" tabindex="0" role="button" onclick="pick(this,'goal','maintain')">
+              <div class="sc-title">Maintain</div>
+              <div class="sc-desc">Stay where you are</div>
+            </div>
+            <div class="sel-card goal-card" tabindex="0" role="button" onclick="pick(this,'goal','lose')">
+              <div class="sc-title">Lose weight</div>
+              <div class="sc-desc">300 kcal under</div>
+            </div>
+            <div class="sel-card goal-card" tabindex="0" role="button" onclick="pick(this,'goal','gain')">
+              <div class="sc-title">Build muscle</div>
+              <div class="sc-desc">300 kcal over</div>
+            </div>
           </div>
-          <div class="sel-card goal-card" onclick="pick(this,'goal','lose')">
-            <div class="sc-icon">🔥</div>
-            <div class="sc-title">Lose Weight</div>
-            <div class="sc-desc">−300 cal deficit</div>
-          </div>
-          <div class="sel-card goal-card" onclick="pick(this,'goal','gain')">
-            <div class="sc-icon">💪</div>
-            <div class="sc-title">Build Muscle</div>
-            <div class="sc-desc">+300 cal surplus</div>
-          </div>
+          <div class="err-msg" id="goal-e">Pick a goal.</div>
         </div>
-        <div class="err-msg" id="goal-e">Please select a goal</div>
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-primary btn-full" onclick="step1Next()">Continue →</button>
+        <button class="btn btn-primary btn-full" onclick="step1Next()">Continue <span class="arr">→</span></button>
       </div>
     </div>
   </div>
@@ -774,81 +567,59 @@
   <!-- ═══ STEP 2: Diet ═══ -->
   <div class="panel" id="p2">
     <div class="card">
-      <div class="card-title">Food Preferences</div>
-      <div class="card-sub">Help us understand what you eat</div>
+      <div class="eyebrow">02 / Diet</div>
+      <h1 class="card-title">What you eat, and <em>what you don't.</em></h1>
+      <p class="card-sub">Your diet first, then anything your body disagrees with.</p>
 
-      <div class="sec-label">Diet Type</div>
-      <div class="sel-grid cols3" style="margin-bottom:4px">
-        <div class="sel-card diet-card" onclick="setDiet('vegetarian',this)">
-          <div class="sc-icon">🥦</div>
-          <div class="sc-title">Vegetarian</div>
-          <div class="sc-desc">No meat or fish</div>
+      <div class="form-card">
+        <div class="sec-label">Diet</div>
+        <div class="sel-grid cols3">
+          <div class="sel-card diet-card" tabindex="0" role="button" onclick="setDiet('vegetarian',this)">
+            <div class="sc-title">Vegetarian</div>
+            <div class="sc-desc">No meat or fish</div>
+          </div>
+          <div class="sel-card diet-card" tabindex="0" role="button" onclick="setDiet('vegan',this)">
+            <div class="sc-title">Vegan</div>
+            <div class="sc-desc">No animal products</div>
+          </div>
+          <div class="sel-card diet-card" tabindex="0" role="button" onclick="setDiet('nonveg',this)">
+            <div class="sc-title">Non-veg</div>
+            <div class="sc-desc">Everything's on the table</div>
+          </div>
         </div>
-        <div class="sel-card diet-card" onclick="setDiet('vegan',this)">
-          <div class="sc-icon">🌱</div>
-          <div class="sc-title">Vegan</div>
-          <div class="sc-desc">No animal products</div>
-        </div>
-        <div class="sel-card diet-card" onclick="setDiet('nonveg',this)">
-          <div class="sc-icon">🍗</div>
-          <div class="sc-title">Non-Veg</div>
-          <div class="sc-desc">Eat everything</div>
-        </div>
-      </div>
-      <div class="err-msg" id="diet-e">Please select a diet type</div>
+        <div class="err-msg" id="diet-e">Pick a diet.</div>
 
-      <!-- Meat exclusions (non-veg only) -->
-      <div id="excl-sec" class="hidden sec-spacer">
-        <div class="sec-label">Exclude these meats</div>
-        <div class="sec-sub">Check any you don't eat</div>
-        <div class="chip-grid">
-          <label class="chip" id="ch-beef">
-            <input type="checkbox" value="beef" onchange="togChip(this,'excl')" /> 🐄 Beef
-          </label>
-          <label class="chip" id="ch-pork">
-            <input type="checkbox" value="pork" onchange="togChip(this,'excl')" /> 🐷 Pork
-          </label>
-          <label class="chip" id="ch-lamb">
-            <input type="checkbox" value="lamb" onchange="togChip(this,'excl')" /> 🐑 Lamb
-          </label>
-          <label class="chip" id="ch-shell">
-            <input type="checkbox" value="shellfish" onchange="togChip(this,'excl')" /> 🦐 Shellfish
-          </label>
-          <label class="chip" id="ch-fish">
-            <input type="checkbox" value="fish" onchange="togChip(this,'excl')" /> 🐟 Fish
-          </label>
-          <label class="chip" id="ch-turkey">
-            <input type="checkbox" value="turkey" onchange="togChip(this,'excl')" /> 🦃 Turkey
-          </label>
+        <!-- Meat exclusions (non-veg only) -->
+        <div id="excl-sec" class="hidden sec-spacer">
+          <div class="sec-label">Leave these out</div>
+          <div class="sec-sub">Tick any meat or fish you don't eat.</div>
+          <div class="chip-grid">
+            <label class="chip" id="ch-beef"><input type="checkbox" value="beef" onchange="togChip(this,'excl')" /> Beef</label>
+            <label class="chip" id="ch-pork"><input type="checkbox" value="pork" onchange="togChip(this,'excl')" /> Pork</label>
+            <label class="chip" id="ch-lamb"><input type="checkbox" value="lamb" onchange="togChip(this,'excl')" /> Lamb</label>
+            <label class="chip" id="ch-shell"><input type="checkbox" value="shellfish" onchange="togChip(this,'excl')" /> Shellfish</label>
+            <label class="chip" id="ch-fish"><input type="checkbox" value="fish" onchange="togChip(this,'excl')" /> Fish</label>
+            <label class="chip" id="ch-turkey"><input type="checkbox" value="turkey" onchange="togChip(this,'excl')" /> Turkey</label>
+          </div>
         </div>
-      </div>
 
-      <!-- Allergies -->
-      <div class="sec-spacer">
-        <div class="sec-label">Allergies / Intolerances</div>
-        <div class="sec-sub">Select any that apply</div>
-        <div class="chip-grid">
-          <label class="chip">
-            <input type="checkbox" value="nuts" onchange="togChip(this,'allergy')" /> 🥜 Nuts
-          </label>
-          <label class="chip">
-            <input type="checkbox" value="dairy" onchange="togChip(this,'allergy')" /> 🥛 Dairy
-          </label>
-          <label class="chip">
-            <input type="checkbox" value="gluten" onchange="togChip(this,'allergy')" /> 🌾 Gluten
-          </label>
-          <label class="chip">
-            <input type="checkbox" value="eggs" onchange="togChip(this,'allergy')" /> 🥚 Eggs
-          </label>
-          <label class="chip">
-            <input type="checkbox" value="soy" onchange="togChip(this,'allergy')" /> 🫘 Soy
-          </label>
+        <!-- Allergies -->
+        <div class="sec-spacer">
+          <div class="sec-label">Allergies and intolerances</div>
+          <div class="sec-sub">Tick any that apply.</div>
+          <div class="chip-grid">
+            <label class="chip"><input type="checkbox" value="nuts" onchange="togChip(this,'allergy')" /> Nuts</label>
+            <label class="chip"><input type="checkbox" value="dairy" onchange="togChip(this,'allergy')" /> Dairy</label>
+            <label class="chip"><input type="checkbox" value="gluten" onchange="togChip(this,'allergy')" /> Gluten</label>
+            <label class="chip"><input type="checkbox" value="eggs" onchange="togChip(this,'allergy')" /> Eggs</label>
+            <label class="chip"><input type="checkbox" value="soy" onchange="togChip(this,'allergy')" /> Soy</label>
+          </div>
         </div>
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-secondary" onclick="goStep(1)">← Back</button>
-        <button class="btn btn-primary btn-full" onclick="step2Next()">Continue →</button>
+        <button class="btn btn-secondary" onclick="goStep(1)"><span class="arr">←</span> Back</button>
+        <button class="btn btn-primary btn-full" onclick="step2Next()">Continue <span class="arr">→</span></button>
       </div>
     </div>
   </div>
@@ -856,19 +627,21 @@
   <!-- ═══ STEP 3: Cuisines ═══ -->
   <div class="panel" id="p3">
     <div class="card">
-      <div class="card-title">Favorite Cuisines</div>
-      <div class="card-sub">Pick 1–3 cuisines you love — your meals will reflect these</div>
+      <div class="eyebrow">03 / Cuisines</div>
+      <h1 class="card-title">Pick up to <em>three cuisines.</em></h1>
+      <p class="card-sub">Your meals will lean on these. One is fine too.</p>
 
       <div class="cuisine-counter">
-        <span id="cuis-count">0</span> / 3 selected
+        <span class="dots" id="cuis-dots"><i></i><i></i><i></i></span>
+        <span class="mono"><span id="cuis-count">0</span> / 3 picked</span>
       </div>
 
       <div class="cuisine-grid" id="cuis-grid"></div>
-      <div class="err-msg" id="cuis-e">Please select at least 1 cuisine</div>
+      <div class="err-msg" id="cuis-e">Pick at least one cuisine.</div>
 
       <div class="btn-row">
-        <button class="btn btn-secondary" onclick="goStep(2)">← Back</button>
-        <button class="btn btn-primary btn-full" onclick="generate()">✨ Generate My Plan</button>
+        <button class="btn btn-secondary" onclick="goStep(2)"><span class="arr">←</span> Back</button>
+        <button class="btn btn-primary btn-full" onclick="generate()">Build my week <span class="arr">→</span></button>
       </div>
     </div>
   </div>
@@ -879,14 +652,16 @@
     <!-- Loading -->
     <div class="card" id="s4-loading" role="status" aria-live="polite">
       <div class="loading-wrap">
-        <div class="spinner"></div>
-        <div class="loading-title">Crafting your 7-day plan…</div>
-        <div class="loading-sub">Personalizing meals to your TDEE, preferences &amp; cuisines</div>
+        <div class="eyebrow">04 / Your week</div>
+        <div class="week-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="loading-title">Writing your week…</div>
+        <div class="loading-sub">Seven days, four meals a day, matched to your target. It takes a moment.</div>
       </div>
-      <div class="stats-strip">
-        <div class="stat-item"><div class="stat-val" id="ld-bmr">—</div><div class="stat-lbl">BMR (cal/day)</div></div>
-        <div class="stat-item"><div class="stat-val" id="ld-tdee">—</div><div class="stat-lbl">TDEE (cal/day)</div></div>
-        <div class="stat-item"><div class="stat-val" id="ld-target">—</div><div class="stat-lbl">Your Target</div></div>
+      <div class="stats-cap">Calories a day</div>
+        <div class="stats-strip">
+        <div class="stat-item"><div class="stat-val" id="ld-bmr">—</div><div class="stat-lbl">At rest</div></div>
+        <div class="stat-item"><div class="stat-val" id="ld-tdee">—</div><div class="stat-lbl">With activity</div></div>
+        <div class="stat-item hl"><div class="stat-val" id="ld-target">—</div><div class="stat-lbl">Your target</div></div>
       </div>
       <p class="floor-note hidden"></p>
     </div>
@@ -894,12 +669,13 @@
     <!-- Error -->
     <div class="card hidden" id="s4-error">
       <div class="err-state">
-        <div class="err-icon">⚠️</div>
-        <div class="err-title">Couldn't generate your plan</div>
-        <div class="err-body" id="err-detail" role="alert"></div>
-        <button class="btn btn-primary" onclick="generate()">Try Again</button>
-        <div style="margin-top:10px">
-          <button class="btn btn-secondary" onclick="goStep(1)">← Start Over</button>
+        <div class="eyebrow">04 / Your week</div>
+        <div class="err-title">That didn't work.</div>
+        <div class="err-body">Nothing you did. The plan didn't come back in one piece, so it's worth another go.</div>
+        <div class="err-detail" id="err-detail" role="alert"></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="goStep(1)"><span class="arr">←</span> Start over</button>
+          <button class="btn btn-primary btn-full" onclick="generate()">Try again</button>
         </div>
       </div>
     </div>
@@ -907,58 +683,68 @@
     <!-- Meal Plan -->
     <div class="hidden" id="s4-plan">
       <div class="plan-header-card">
-        <div class="card-title" style="margin-bottom:14px">Your 7-Day Meal Plan 🎉</div>
-        <div class="stats-strip" style="margin-top:0">
-          <div class="stat-item"><div class="stat-val" id="pl-bmr">—</div><div class="stat-lbl">BMR</div></div>
-          <div class="stat-item"><div class="stat-val" id="pl-tdee">—</div><div class="stat-lbl">TDEE</div></div>
-          <div class="stat-item"><div class="stat-val" id="pl-target">—</div><div class="stat-lbl">Daily Target</div></div>
+        <div class="eyebrow">04 / Your week</div>
+        <h1 class="card-title" style="margin-bottom:24px">Your week, <em>sorted.</em></h1>
+        <div class="stats-cap">Calories a day</div>
+        <div class="stats-strip">
+          <div class="stat-item"><div class="stat-val" id="pl-bmr">—</div><div class="stat-lbl">At rest</div></div>
+          <div class="stat-item"><div class="stat-val" id="pl-tdee">—</div><div class="stat-lbl">With activity</div></div>
+          <div class="stat-item hl"><div class="stat-val" id="pl-target">—</div><div class="stat-lbl">Your target</div></div>
         </div>
         <p class="floor-note hidden"></p>
       </div>
 
       <div class="card">
-        <div class="day-tabs" id="day-tabs"></div>
+        <div class="day-tabs" id="day-tabs" role="tablist"></div>
         <div class="day-macros" id="day-macros"></div>
         <div class="meal-list" id="meal-list"></div>
 
         <!-- Email gate: days 2–7 + PDF unlock -->
         <div class="gate hidden" id="gate">
-          <div class="gate-title">🔓 Unlock your full 7-day plan</div>
-          <div class="gate-sub">Enter your email to see Tuesday–Sunday and download your plan as a PDF. Free, instant, no spam.</div>
+          <div class="eyebrow">The other six days</div>
+          <div class="gate-title">The rest of your week is one email away.</div>
+          <div class="gate-sub">Enter your email to see the other six days and download the whole plan as a PDF. It's free, and I won't fill your inbox.</div>
           <form id="gate-form" onsubmit="submitLead(event)" novalidate>
             <div class="gate-row">
               <input type="email" id="gate-email" placeholder="you@email.com" autocomplete="email" required aria-label="Email address" />
-              <button type="submit" class="btn btn-primary" id="gate-btn">Unlock plan →</button>
+              <button type="submit" class="btn btn-primary" id="gate-btn">Show my week</button>
             </div>
-            <div class="err-msg" id="gate-e" role="alert">Please enter a valid email address</div>
+            <div class="err-msg" id="gate-e" role="alert">That email doesn't look right.</div>
             <label class="gate-consent">
               <input type="checkbox" id="gate-consent" />
-              <span>Also send me occasional health &amp; lifestyle tips from Apurv. Unsubscribe anytime.</span>
+              <span>Also send me the occasional note on food, training and habits. Unsubscribe whenever.</span>
             </label>
             <!-- Honeypot: hidden from people, bots fill it in -->
             <p style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave this empty <input name="bot-field" id="gate-bot" tabindex="-1" autocomplete="off" /></label></p>
           </form>
-          <div class="gate-fine" id="gate-fine">We store your email, goal, diet and cuisines — never your height, weight or age.</div>
+          <div class="gate-fine" id="gate-fine">I keep your email, goal, diet and cuisines. Never your height, weight or age.</div>
         </div>
 
         <!-- Coaching CTA (shown after unlock) -->
         <div class="coach-cta hidden" id="coach-cta">
-          <div class="coach-cta-text"><b>Want help sticking to it?</b>I coach busy people to build habits that last — food, training, sleep and stress.</div>
-          <a class="btn btn-primary" id="coach-link" target="_top" rel="noopener">Book a free call →</a>
+          <div class="eyebrow">Coaching</div>
+          <div class="coach-cta-text"><b>A plan is the easy part.</b>Sticking to it with a full calendar is harder. I coach busy people on food, training, sleep and stress, one habit at a time.</div>
+          <a class="btn" id="coach-link" target="_top" rel="noopener">Book a free call <span class="arr">→</span></a>
         </div>
-        <p style="font-size:0.72rem;color:var(--gray-400);margin-top:18px;line-height:1.5;text-align:center;">
-          ⚠️ TDEE is an estimate based on the Mifflin-St Jeor equation and may vary by ±200–300 cal depending on individual metabolism, muscle mass, and daily variation. Use these meals as a guide and adjust portions to how you feel.
-        </p>
-        <div class="btn-row" style="margin-top:14px">
-          <button class="btn btn-secondary" onclick="goStep(1)" style="flex:1">← Start Over</button>
-          <button class="btn btn-primary" id="pdf-btn" onclick="downloadPDF()" style="flex:1">⬇ Download PDF</button>
+
+        <p class="fine">These numbers are estimates from the Mifflin-St Jeor equation, and real bodies can be 200–300 kcal either side. Use the plan as a guide and adjust portions to how you feel.</p>
+
+        <div class="plan-actions">
+          <button class="btn btn-secondary" onclick="goStep(1)"><span class="arr">←</span> Start over</button>
+          <button class="btn btn-primary" id="pdf-btn" onclick="downloadPDF()">Download PDF</button>
         </div>
+        <p class="preview-pdf hidden" id="preview-pdf">Downloads don't work inside this preview. On the live site this button saves the PDF.</p>
       </div>
     </div>
 
   </div>
 
 </div><!-- /container -->
+
+<footer class="app-footer">
+  <span class="signoff"><svg class="mark" aria-hidden="true"><use href="#peace"/></svg>Apurv</span>
+  <a class="mono" href="https://apurvchaturvedi.me" target="_top" rel="noopener">apurvchaturvedi.me</a>
+</footer>
 
 <!-- Netlify Forms detection: this hidden form defines the fields Netlify stores.
      Real submissions are sent from submitLead() via fetch. -->
@@ -973,27 +759,22 @@
 </form>
 
 <script>
+const PREVIEW = false;   // true only in the claude.ai preview: sample plan, nothing sent
 const API_URL = '/.netlify/functions/generate';
 const COACH_URL   = 'https://apurvchaturvedi.me/coach';  // coaching landing page
 const PRIVACY_URL = '';  // add privacy notice URL when ready — shown under the email form
 
+const ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
 /* ── Email gate state (remembered per browser) ── */
 let UNLOCKED = false;
-try { UNLOCKED = localStorage.getItem('mp_unlocked') === '1'; } catch (e) {}
+if (!PREVIEW) { try { UNLOCKED = localStorage.getItem('mp_unlocked') === '1'; } catch (e) {} }
 
 const CUISINES = [
-  { name:'Indian',         flag:'🍛' },
-  { name:'Italian',        flag:'🍝' },
-  { name:'Mexican',        flag:'🌮' },
-  { name:'Mediterranean',  flag:'🫒' },
-  { name:'Japanese',       flag:'🍱' },
-  { name:'American',       flag:'🍔' },
-  { name:'Thai',           flag:'🍜' },
-  { name:'Chinese',        flag:'🥢' },
-  { name:'Middle Eastern', flag:'🧆' },
-  { name:'Korean',         flag:'🍲' },
-  { name:'Greek',          flag:'🥙' },
-  { name:'French',         flag:'🥐' },
+  { name:'Indian' }, { name:'Italian' }, { name:'Mexican' }, { name:'Mediterranean' },
+  { name:'Japanese' }, { name:'American' }, { name:'Thai' }, { name:'Chinese' },
+  { name:'Middle Eastern' }, { name:'Korean' }, { name:'Greek' }, { name:'French' },
 ];
 
 /* ── Iframe detection (Notion embed, etc.) ── */
@@ -1033,16 +814,17 @@ document.addEventListener('click', () => setTimeout(syncPressed, 0));
 /* ── Build cuisine grid ── */
 document.addEventListener('DOMContentLoaded', () => {
   const g = document.getElementById('cuis-grid');
-  CUISINES.forEach(c => {
+  CUISINES.forEach((c, i) => {
     const el = document.createElement('div');
     el.className = 'cuis-card';
     el.dataset.name = c.name;
-    el.innerHTML = `<div class="cuis-flag">${c.flag}</div><div class="cuis-name">${c.name}</div>`;
+    el.innerHTML = `<div class="cuis-flag">${String(i+1).padStart(2,'0')}</div><div class="cuis-name">${c.name}</div>`;
     el.addEventListener('click', () => toggleCuisine(c.name, el));
     g.appendChild(el);
   });
   document.querySelectorAll('.sel-card, .cuis-card').forEach(makeKeyboardable);
   syncPressed();
+  if (PREVIEW) document.getElementById('pdf-btn').classList.add('is-preview');
 });
 
 /* ── Navigation ── */
@@ -1053,13 +835,12 @@ function goStep(n) {
     const dot = document.getElementById(`dot${i}`);
     const lbl = document.getElementById(`lbl${i}`);
     dot.classList.remove('active','done');
-    lbl.classList.remove('active');
-    if (i < n)      { dot.classList.add('done'); dot.textContent = '✓'; }
-    else if (i===n) { dot.classList.add('active'); dot.textContent = i; lbl.classList.add('active'); }
-    else            { dot.textContent = i; }
+    lbl.classList.toggle('hidden', i !== n);
+    if (i < n)      dot.classList.add('done');
+    else if (i===n) dot.classList.add('active');
     if (i < 4) document.getElementById(`ln${i}`).classList.toggle('done', i < n);
   }
-  window.scrollTo({ top:0, behavior:'smooth' });
+  window.scrollTo({ top:0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 /* ── Generic radio-style card picker ── */
@@ -1083,7 +864,7 @@ function setHtUnit(unit, btn) {
   btn.closest('.u-toggle').querySelectorAll('.u-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('ht-ftin').classList.toggle('hidden', unit === 'cm');
-  document.getElementById('ht-cm').classList.toggle('hidden', unit === 'ftin');
+  document.getElementById('ht-cm-wrap').classList.toggle('hidden', unit === 'ftin');
 }
 
 /* ── Weight unit ── */
@@ -1092,7 +873,7 @@ function setWtUnit(unit, btn) {
   btn.closest('.u-toggle').querySelectorAll('.u-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('wt-suf').textContent = unit;
-  document.getElementById('wt').placeholder = unit === 'kg' ? 'e.g. 70' : 'e.g. 154';
+  document.getElementById('wt').placeholder = unit === 'kg' ? '70' : '154';
 }
 
 /* ── Diet type ── */
@@ -1125,10 +906,12 @@ function toggleCuisine(name, el) {
     S.cuisines.push(name);
   }
   document.getElementById('cuis-count').textContent = S.cuisines.length;
+  document.querySelectorAll('#cuis-dots i').forEach((d, i) => d.classList.toggle('on', i < S.cuisines.length));
   document.querySelectorAll('.cuis-card').forEach(c => {
     const sel = c.classList.contains('picked');
     c.classList.toggle('locked', S.cuisines.length >= 3 && !sel);
   });
+  if (S.cuisines.length) hideE('cuis-e');
 }
 
 /* ── Validation helpers ── */
@@ -1161,7 +944,7 @@ function step1Next() {
 
   const wt = parseFloat(document.getElementById('wt').value);
   const [wMin, wMax] = S.wtUnit === 'kg' ? [30, 300] : [66, 660];
-  if (!wt || wt < wMin || wt > wMax) { showE('wt-e', `Please enter a weight between ${wMin} and ${wMax} ${S.wtUnit}`); setErr(document.getElementById('wt'),true); ok=false; }
+  if (!wt || wt < wMin || wt > wMax) { showE('wt-e', `Enter a weight between ${wMin} and ${wMax} ${S.wtUnit}.`); setErr(document.getElementById('wt'),true); ok=false; }
   else { hideE('wt-e'); setErr(document.getElementById('wt'),false); S.wt=wt; }
 
   if (!S.activity) { showE('act-e'); ok=false; }
@@ -1192,7 +975,7 @@ function computeTDEE(bmr) {
 
 /* ── Generate ── */
 async function generate() {
-  if (S.cuisines.length < 1) { showE('cuis-e','Please select at least 1 cuisine'); return; }
+  if (S.cuisines.length < 1) { showE('cuis-e','Pick at least one cuisine.'); return; }
   hideE('cuis-e');
 
   S.bmr    = computeBMR();
@@ -1203,7 +986,7 @@ async function generate() {
   S.floored = S.target < S.floor;
   if (S.floored) S.target = S.floor;
   document.querySelectorAll('.floor-note').forEach(n => {
-    n.textContent = `Your target is set to ${S.floor.toLocaleString()} cal, the lowest daily amount we plan for without medical advice.`;
+    n.textContent = `I've set your target to ${S.floor.toLocaleString('en-GB')} kcal, the lowest daily amount I plan for without medical advice.`;
     n.classList.toggle('hidden', !S.floored);
   });
 
@@ -1212,9 +995,17 @@ async function generate() {
   document.getElementById('s4-error').classList.add('hidden');
   document.getElementById('s4-plan').classList.add('hidden');
 
-  document.getElementById('ld-bmr').textContent    = S.bmr.toLocaleString();
-  document.getElementById('ld-tdee').textContent   = S.tdee.toLocaleString();
-  document.getElementById('ld-target').textContent = S.target.toLocaleString();
+  document.getElementById('ld-bmr').textContent    = S.bmr.toLocaleString('en-GB');
+  document.getElementById('ld-tdee').textContent   = S.tdee.toLocaleString('en-GB');
+  document.getElementById('ld-target').textContent = S.target.toLocaleString('en-GB');
+
+  if (PREVIEW) {
+    // Preview only: no network. Show the loading screen briefly, then a sample week scaled to the target.
+    await new Promise(r => setTimeout(r, 2200));
+    S.plan = samplePlan(S.target);
+    renderPlan();
+    return;
+  }
 
   try {
     const res = await fetch(API_URL, {
@@ -1262,16 +1053,17 @@ function renderPlan() {
   document.getElementById('s4-loading').classList.add('hidden');
   document.getElementById('s4-plan').classList.remove('hidden');
 
-  document.getElementById('pl-bmr').textContent    = S.bmr.toLocaleString();
-  document.getElementById('pl-tdee').textContent   = S.tdee.toLocaleString();
-  document.getElementById('pl-target').textContent = S.target.toLocaleString();
+  document.getElementById('pl-bmr').textContent    = S.bmr.toLocaleString('en-GB');
+  document.getElementById('pl-tdee').textContent   = S.tdee.toLocaleString('en-GB');
+  document.getElementById('pl-target').textContent = S.target.toLocaleString('en-GB');
 
   const tabsEl = document.getElementById('day-tabs');
   tabsEl.innerHTML = '';
   S.plan.forEach((d, i) => {
     const t = document.createElement('button');
     t.className = 'd-tab' + (i===0 ? ' active' : '');
-    t.textContent = String(d.day || `Day ${i+1}`).slice(0,3) + (!UNLOCKED && i > 0 ? ' 🔒' : '');
+    t.setAttribute('role', 'tab');
+    t.innerHTML = esc(String(d.day || `Day ${i+1}`).slice(0,3)) + (!UNLOCKED && i > 0 ? ICON_LOCK : '');
     if (!UNLOCKED && i > 0) t.classList.add('locked');
     t.addEventListener('click', () => showDay(i));
     tabsEl.appendChild(t);
@@ -1288,9 +1080,9 @@ function updateGate() {
   cta.classList.toggle('hidden', !UNLOCKED || !COACH_URL);
   if (COACH_URL) document.getElementById('coach-link').href = COACH_URL + '?utm_source=meal_planner';
   const btn = document.getElementById('pdf-btn');
-  if (btn) btn.textContent = !UNLOCKED ? '🔒 Unlock PDF' : (IN_IFRAME ? '↗ View PDF in new tab' : '⬇ Download PDF');
+  if (btn) btn.innerHTML = !UNLOCKED ? ICON_LOCK.replace('<svg ', '<svg width="14" height="14" ') + ' Unlock the PDF' : (IN_IFRAME && !PREVIEW ? 'Open PDF in a new tab <span class="arr">↗</span>' : 'Download PDF <span class="arr">↓</span>');
   document.querySelectorAll('.d-tab').forEach((t, i) => {
-    if (UNLOCKED && S.plan) { t.classList.remove('locked'); t.textContent = String(S.plan[i]?.day || `Day ${i+1}`).slice(0,3); }
+    if (UNLOCKED && S.plan) { t.classList.remove('locked'); t.textContent = String(S.plan[i].day || `Day ${i+1}`).slice(0,3); }
   });
   if (PRIVACY_URL) {
     const f = document.getElementById('gate-fine');
@@ -1311,13 +1103,23 @@ async function submitLead(e) {
   const email = emailEl.value.trim();
   const errEl = document.getElementById('gate-e');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    errEl.textContent = 'Please enter a valid email address';
+    errEl.textContent = "That email doesn't look right.";
     showE('gate-e'); setErr(emailEl, true); return;
   }
   hideE('gate-e'); setErr(emailEl, false);
 
   const btn = document.getElementById('gate-btn');
-  btn.disabled = true; btn.textContent = 'Unlocking…';
+  btn.disabled = true; btn.textContent = 'One moment…';
+
+  if (PREVIEW) {
+    // Preview only: nothing is sent or stored. Unlock for this visit.
+    await new Promise(r => setTimeout(r, 600));
+    UNLOCKED = true;
+    updateGate();
+    showDay(1);
+    btn.disabled = false; btn.textContent = 'Show my week';
+    return;
+  }
 
   const data = new URLSearchParams({
     'form-name': 'meal-plan-lead',
@@ -1343,37 +1145,38 @@ async function submitLead(e) {
     showDay(1);
   } catch (err) {
     console.error(err);
-    errEl.textContent = 'Something went wrong — please try again.';
+    errEl.textContent = "That didn't go through. Try again in a moment.";
     showE('gate-e');
   } finally {
-    btn.disabled = false; btn.textContent = 'Unlock plan →';
+    btn.disabled = false; btn.textContent = 'Show my week';
   }
 }
+
 
 function showDay(idx) {
   if (!UNLOCKED && idx > 0) { showGate(); return; }
   S.day = idx;
-  document.querySelectorAll('.d-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.d-tab').forEach((t,i) => { t.classList.toggle('active', i===idx); t.setAttribute('aria-selected', i===idx); });
   const d = S.plan[idx];
 
   document.getElementById('day-macros').innerHTML = `
-    <div class="dm-item"><div class="dm-val hi">${num(d.totalCalories).toLocaleString()}</div><div class="dm-lbl">Calories</div></div>
-    <div class="dm-item"><div class="dm-val">${num(d.totalProtein)}g</div><div class="dm-lbl">Protein</div></div>
-    <div class="dm-item"><div class="dm-val">${num(d.totalCarbs)}g</div><div class="dm-lbl">Carbs</div></div>
-    <div class="dm-item"><div class="dm-val">${num(d.totalFat)}g</div><div class="dm-lbl">Fat</div></div>
+    <div class="dm-item"><div class="dm-val hi">${num(d.totalCalories).toLocaleString('en-GB')}</div><div class="dm-lbl">kcal</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalProtein)}<small>g</small></div><div class="dm-lbl">Protein</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalCarbs)}<small>g</small></div><div class="dm-lbl">Carbs</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalFat)}<small>g</small></div><div class="dm-lbl">Fat</div></div>
   `;
 
   const list = document.getElementById('meal-list');
   list.innerHTML = '';
 
   const ORDER = [
-    { key:'breakfast', label:'Breakfast', def:'🌅' },
-    { key:'lunch',     label:'Lunch',     def:'☀️' },
-    { key:'dinner',    label:'Dinner',    def:'🌙' },
-    { key:'snack',     label:'Snack',     def:'🍎' },
+    { key:'breakfast', label:'Breakfast' },
+    { key:'lunch',     label:'Lunch' },
+    { key:'dinner',    label:'Dinner' },
+    { key:'snack',     label:'Snack' },
   ];
 
-  ORDER.forEach(({ key, label, def }) => {
+  ORDER.forEach(({ key, label }) => {
     const m = d.meals?.[key];
     if (!m) return;
 
@@ -1381,51 +1184,50 @@ function showDay(idx) {
     card.className = 'meal-card';
 
     const ings = (Array.isArray(m.ingredients) ? m.ingredients : []).map(i => `<li>${esc(i)}</li>`).join('');
-    const steps = (Array.isArray(m.instructions) ? m.instructions : []).map((s,i) => `<li><span class="step-num" aria-hidden="true">${i+1}</span>${esc(s)}</li>`).join('');
+    const steps = (Array.isArray(m.instructions) ? m.instructions : []).map((s,i) => `<li><span class="step-num" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(s)}</li>`).join('');
+    const meta = [`${num(m.calories)} kcal`, `${num(m.protein)} g protein`, m.prepTime ? esc(m.prepTime) : ''].filter(Boolean).join(' · ');
 
     card.innerHTML = `
-      <div class="meal-hd" aria-expanded="false" onclick="const c=this.closest('.meal-card'); c.classList.toggle('open'); this.setAttribute('aria-expanded', c.classList.contains('open'))">
-        <span class="meal-badge">${label}</span>
-        <span class="meal-emoji" aria-hidden="true">${esc(m.emoji||def)}</span>
+      <button class="meal-hd" aria-expanded="false" onclick="const c=this.closest('.meal-card');c.classList.toggle('open');this.setAttribute('aria-expanded',c.classList.contains('open'))">
         <div class="meal-info">
+          <span class="meal-badge">${label}</span>
           <div class="meal-name">${esc(m.name)}</div>
-          <div class="meal-meta">${num(m.calories)} cal &middot; ${num(m.protein)}g protein${m.prepTime ? ' &middot; '+esc(m.prepTime) : ''}</div>
+          <div class="meal-meta">${meta}</div>
         </div>
-        <span class="meal-chev" aria-hidden="true">▾</span>
-      </div>
+        <span class="meal-chev" aria-hidden="true">${ICON_PLUS}</span>
+      </button>
       <div class="meal-body">
-        ${m.prepTime ? `<div class="prep-badge">⏱ Prep: ${esc(m.prepTime)}</div>` : ''}
         <div class="recipe-sec">
           <div class="recipe-sec-title">Ingredients</div>
           <ul class="ing-list">${ings}</ul>
         </div>
         <div class="recipe-sec">
-          <div class="recipe-sec-title">Instructions</div>
+          <div class="recipe-sec-title">Method</div>
           <ol class="step-list">${steps}</ol>
         </div>
       </div>`;
 
     list.appendChild(card);
-    makeKeyboardable(card.querySelector('.meal-hd'));
   });
 }
 
 function downloadPDF() {
   if (!UNLOCKED) { showGate(); return; }
+  if (PREVIEW) { document.getElementById('preview-pdf').classList.remove('hidden'); return; }
   if (!window.jspdf) {
-    alert('PDF library not loaded yet — please wait a moment and try again.');
+    alert('The PDF tool is still loading. Give it a second and try again.');
     return;
   }
   try {
     _buildPDF();
   } catch (err) {
     console.error('PDF error:', err);
-    alert('Could not generate PDF: ' + err.message);
+    alert('Could not make the PDF: ' + err.message);
   }
 }
 
 function _buildPDF() {
-  // Strip emojis and characters outside Latin-1 (jsPDF Helvetica only supports up to U+00FF)
+  // Strip emojis and characters outside Latin-1 (jsPDF's built-in fonts only support up to U+00FF)
   const safe = (str) => String(str ?? '')
     .replace(/[\u2212\u2013\u2014]/g, '-')     // minus, en dash, em dash
     .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
@@ -1436,119 +1238,127 @@ function _buildPDF() {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const pageW = 210, pageH = 297, margin = 16, contentW = pageW - margin * 2;
-  const GREEN = [22, 163, 74], GREEN_BG = [240, 253, 244];
-  const DARK = [31, 41, 55], MID = [107, 114, 128], LIGHT = [243, 244, 246];
+  // Brand colours
+  const FOREST = [30, 76, 70], IVORY = [245, 241, 232], PAPER = [251, 249, 244], TINT = [236, 229, 216];
+  const LINE = [217, 208, 192], INK = [22, 19, 15], INK2 = [61, 56, 49], MUTED = [107, 100, 88], BRASS = [138, 106, 47];
   let y = 0;
 
+  function bg() { doc.setFillColor(...IVORY); doc.rect(0, 0, pageW, pageH, 'F'); }
   function checkPage(needed = 12) {
-    if (y + needed > pageH - 14) { doc.addPage(); y = margin; }
+    if (y + needed > pageH - 16) { doc.addPage(); bg(); y = margin; }
+  }
+  // Labels: Helvetica caps with wide tracking, the nearest built-in to the mono labels
+  function label(txt, x, yy, color = MUTED, opts = {}) {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(opts.size || 7); doc.setTextColor(...color);
+    doc.text(safe(txt).toUpperCase(), x, yy, { charSpace: 0.6, ...(opts.align ? { align: opts.align } : {}) });
   }
 
-  // Green header banner
-  doc.setFillColor(...GREEN);
-  doc.rect(0, 0, pageW, 26, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text(safe('AI Health — Your 7-Day Meal Plan'), margin, 17);
-  y = 32;
+  bg();
+  // Header: forest band, serif title
+  doc.setFillColor(...FOREST);
+  doc.rect(0, 0, pageW, 34, 'F');
+  label('Apurv Chaturvedi  /  Meal planner', margin, 12, IVORY);
+  doc.setFont('times', 'normal'); doc.setFontSize(24); doc.setTextColor(...IVORY);
+  doc.text('Your week of meals', margin, 26);
+  y = 44;
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...MID);
-  doc.text(`Generated ${new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' })}`, margin, y);
+  label(`Made ${new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}`, margin, y);
   y += 8;
 
-  // Profile summary
-  const goalLabel = { maintain:'Maintain Weight', lose:'Lose Weight (−300 cal)', gain:'Build Muscle (+300 cal)' }[S.goal];
-  const dietLabel = { vegetarian:'Vegetarian', vegan:'Vegan', nonveg:'Non-Vegetarian' }[S.diet];
-  doc.setFillColor(...LIGHT);
-  doc.roundedRect(margin, y, contentW, 22, 2, 2, 'F');
-  doc.setFontSize(8); doc.setTextColor(...MID); doc.setFont('helvetica', 'bold');
-  doc.text('BMR', margin + 4, y + 7);
-  doc.text('TDEE', margin + 46, y + 7);
-  doc.text('Daily Target', margin + 92, y + 7);
-  doc.text('Goal', margin + 138, y + 7);
-  doc.setFont('helvetica', 'normal'); doc.setTextColor(...DARK); doc.setFontSize(9);
-  doc.text(`${S.bmr.toLocaleString()} cal`, margin + 4, y + 15);
-  doc.text(`${S.tdee.toLocaleString()} cal`, margin + 46, y + 15);
-  doc.text(`${S.target.toLocaleString()} cal`, margin + 92, y + 15);
-  doc.text(safe(goalLabel), margin + 138, y + 15);
-  y += 26;
+  // Numbers row: hairlines, serif numbers
+  const goalLabel = { maintain:'Maintain', lose:'Lose weight (-300 kcal)', gain:'Build muscle (+300 kcal)' }[S.goal] || '';
+  const dietLabel = { vegetarian:'Vegetarian', vegan:'Vegan', nonveg:'Non-veg' }[S.diet] || '';
+  doc.setDrawColor(...INK); doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y);
+  const cols = [['BMR', `${S.bmr.toLocaleString('en-GB')}`], ['TDEE', `${S.tdee.toLocaleString('en-GB')}`], ['Daily target', `${S.target.toLocaleString('en-GB')}`], ['Goal', goalLabel]];
+  cols.forEach(([k, v], i) => {
+    const x = margin + i * (contentW / 4);
+    label(k, x, y + 6);
+    if (i < 3) { doc.setFont('times', 'bold'); doc.setFontSize(16); doc.setTextColor(...(i === 2 ? FOREST : INK)); doc.text(v, x, y + 15); }
+    else { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...INK); doc.text(safe(v), x, y + 14); }
+  });
+  y += 20;
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(margin, y, pageW - margin, y);
+  y += 7;
 
-  doc.setFontSize(8); doc.setTextColor(...MID);
-  doc.text(safe(`Diet: ${dietLabel}   |   Cuisines: ${S.cuisines.join(', ')}${S.excl.length ? '   |   Excluding: ' + S.excl.join(', ') : ''}`), margin, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...INK2);
+  doc.text(safe(`Diet: ${dietLabel}   |   Cuisines: ${S.cuisines.join(', ')}${S.excl.length ? '   |   Leaving out: ' + S.excl.join(', ') : ''}${S.allergy.length ? '   |   Allergies: ' + S.allergy.join(', ') : ''}`), margin, y);
   y += 10;
 
   const MEAL_ORDER = ['breakfast','lunch','dinner','snack'];
-  const MEAL_LABEL = { breakfast:'BREAKFAST', lunch:'LUNCH', dinner:'DINNER', snack:'SNACK' };
+  const MEAL_LABEL = { breakfast:'Breakfast', lunch:'Lunch', dinner:'Dinner', snack:'Snack' };
 
-  S.plan.forEach(day => {
-    checkPage(22);
+  S.plan.forEach((day, di) => {
+    checkPage(26);
 
-    // Day header
-    doc.setFillColor(...GREEN);
-    doc.roundedRect(margin, y, contentW, 9, 2, 2, 'F');
-    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(10);
-    doc.text(safe(day.day), margin + 4, y + 6.2);
-    doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
-    doc.text(`${(day.totalCalories||0).toLocaleString()} cal  ·  ${day.totalProtein||0}g protein  ·  ${day.totalCarbs||0}g carbs  ·  ${day.totalFat||0}g fat`, pageW - margin - 3, y + 6.2, { align:'right' });
-    y += 12;
+    // Day header: number, serif day name, macros right
+    label(String(di + 1).padStart(2, '0') + ' / 07', margin, y);
+    doc.setDrawColor(...BRASS); doc.setLineWidth(0.3); doc.line(margin, y + 2, margin + 8, y + 2);
+    doc.setFont('times', 'bold'); doc.setFontSize(15); doc.setTextColor(...INK);
+    doc.text(safe(day.day), margin, y + 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...INK2);
+    doc.text(`${num(day.totalCalories).toLocaleString('en-GB')} kcal  ·  ${num(day.totalProtein)} g protein  ·  ${num(day.totalCarbs)} g carbs  ·  ${num(day.totalFat)} g fat`, pageW - margin, y + 10, { align:'right' });
+    y += 13;
+    doc.setDrawColor(...INK); doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y);
+    y += 2;
 
     MEAL_ORDER.forEach(key => {
       const m = day.meals?.[key];
       if (!m) return;
-      checkPage(20);
+      checkPage(22);
 
-      doc.setFillColor(...GREEN_BG);
-      doc.rect(margin, y, contentW, 8, 'F');
-      doc.setTextColor(...GREEN); doc.setFont('helvetica','bold'); doc.setFontSize(7);
-      doc.text(MEAL_LABEL[key], margin + 3, y + 5.3);
-      doc.setTextColor(...DARK); doc.setFontSize(8.5);
-      doc.text(safe(m.name), margin + 28, y + 5.3);
-      doc.setTextColor(...MID); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
-      doc.text(safe(`${num(m.calories)} cal · ${num(m.protein)}g protein${m.prepTime ? ' · ' + m.prepTime : ''}`), pageW - margin - 3, y + 5.3, { align:'right' });
-      y += 11;
+      doc.setFillColor(...PAPER);
+      doc.rect(margin, y, contentW, 9, 'F');
+      label(MEAL_LABEL[key], margin + 3, y + 5.8, FOREST);
+      doc.setFont('times', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...INK);
+      doc.text(safe(m.name), margin + 30, y + 6);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED);
+      doc.text(safe(`${num(m.calories)} kcal · ${num(m.protein)} g protein${m.prepTime ? ' · ' + m.prepTime : ''}`), pageW - margin - 3, y + 6, { align:'right' });
+      y += 13;
 
       // Ingredients
       checkPage(8);
-      doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(...MID);
-      doc.text('INGREDIENTS', margin + 3, y); y += 4;
-      doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+      label('Ingredients', margin + 3, y); y += 4.5;
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...INK2);
       (m.ingredients || []).forEach(ing => {
         checkPage(5);
-        const lines = doc.splitTextToSize(`• ${safe(ing)}`, contentW - 6);
+        const lines = doc.splitTextToSize(`-  ${safe(ing)}`, contentW - 6);
         doc.text(lines, margin + 3, y);
-        y += lines.length * 3.8;
+        y += lines.length * 4;
       });
       y += 3;
 
-      // Instructions
+      // Method
       checkPage(8);
-      doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(...MID);
-      doc.text('INSTRUCTIONS', margin + 3, y); y += 4;
-      doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+      label('Method', margin + 3, y); y += 4.5;
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...INK2);
       (m.instructions || []).forEach((step, i) => {
         checkPage(5);
-        const lines = doc.splitTextToSize(`${i + 1}. ${safe(step)}`, contentW - 6);
-        doc.text(lines, margin + 3, y);
-        y += lines.length * 3.8;
+        const lines = doc.splitTextToSize(safe(step), contentW - 14);
+        doc.setTextColor(...FOREST); doc.text(String(i + 1).padStart(2, '0'), margin + 3, y);
+        doc.setTextColor(...INK2); doc.text(lines, margin + 11, y);
+        y += lines.length * 4;
       });
-      y += 5;
+      y += 4;
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(margin, y - 1.5, pageW - margin, y - 1.5);
+      y += 2;
     });
-    y += 4;
+    y += 6;
   });
 
-  // Footer
+  // Note and footer
+  checkPage(14);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED);
+  doc.text(doc.splitTextToSize('These numbers are estimates from the Mifflin-St Jeor equation, and real bodies can be 200-300 kcal either side. Use the plan as a guide and adjust portions to how you feel.', contentW), margin, y);
+
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
-    doc.setFontSize(7); doc.setTextColor(...MID);
-    doc.text('meals.apurvchaturvedi.me', margin, pageH - 6);
-    doc.text(`Page ${i} of ${total}`, pageW - margin, pageH - 6, { align:'right' });
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(margin, pageH - 11, pageW - margin, pageH - 11);
+    label('meals.apurvchaturvedi.me', margin, pageH - 6);
+    label(`${String(i).padStart(2,'0')} / ${String(total).padStart(2,'0')}`, pageW - margin, pageH - 6, MUTED, { align: 'right' });
   }
 
-  const filename = 'AI-Health-7-Day-Meal-Plan.pdf';
+  const filename = 'Apurv-Chaturvedi-7-day-meal-plan.pdf';
   const blob = doc.output('blob');
 
   // Old Edge / IE: use proprietary save API
@@ -1567,7 +1377,7 @@ function _buildPDF() {
   if (inIframe) {
     const opened = window.open(url, '_blank');
     if (!opened) {
-      alert('Popups are blocked. To download your PDF, open ' + window.location.href + ' directly in a new browser tab.');
+      alert('Your browser blocked the new tab. Open ' + window.location.href + ' in its own tab to download the PDF.');
     }
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     return;

@@ -83,9 +83,18 @@ AI Health/
   - Build muscle: TDEE + 300 cal
 - TDEE caveat shown on results: estimates vary ±200–300 cal
 
+## Brand (rebrand 2026-12)
+- Styled in Apurv's brand, matching apurvchaturvedi.me: ivory ground, forest accent, rust for one phrase per headline, brass for small rules
+- Fonts from Google Fonts: Newsreader (headlines), Hanken Grotesk (body), IBM Plex Mono (labels and numbers)
+- Colour tokens are CSS custom properties at the top of `<style>`, with a dark theme (prefers-color-scheme or `data-theme="dark"`)
+- Square corners (2px), hairlines not shadows, no emoji as icons (cuisines are numbered, locks and expanders are inline line icons)
+- Peace-sign mark is an inline SVG `<symbol id="peace">`; the favicon is the seal (ivory hand on a forest circle) as a data URI
+- Copy is in Apurv's voice, British spelling; BMR/TDEE are labelled "At rest" / "With activity" / "Your target"
+- `PREVIEW` constant must stay `false` here. It is `true` only in the private claude.ai preview copy (sample plan, nothing sent)
+
 ## App header
-- Displays as: `🥗 Personalised Meal Planner by Apurv` (top-left, sticky)
-- Tagline: `Personalized Meal Planner` (top-right, smaller text)
+- Displays as: peace mark + `Apurv Chaturvedi` (top-left, sticky)
+- Tagline: `Meal planner` (top-right, mono label; hidden on phones)
 
 ## 4-step UI flow
 1. **Profile** — age, gender, height (ft/in or cm), weight (lbs or kg), activity level, goal
@@ -96,12 +105,13 @@ AI Health/
 ## Cuisine selection
 - Min 1, max 3 cuisines — user can proceed with just 1 selected
 - Cards lock (greyed out) once 3 are selected
-- Icons are food emojis (🍛 🍝 🌮 etc.), NOT flag emojis — flag emojis render as country codes (IN, GR) on Windows/Chrome/Edge
+- Cards show a mono number (01–12) and the name; no emoji or flags (flag emojis render as country codes on Windows/Chrome/Edge)
 
 ## PDF download
 - Uses jsPDF loaded via CDN (`https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js`)
 - Generates multi-page A4 PDF client-side
 - Includes: profile summary, all 7 days, per-day macros, all meals with ingredients + instructions
+- Styled in brand colours (forest header band, Times for headings as the nearest built-in serif); filename `Apurv-Chaturvedi-7-day-meal-plan.pdf`
 - Footer shows site URL and page numbers
 - All text passed through `safe()` helper to strip non-Latin-1 chars (emojis) — jsPDF Helvetica font only supports U+0000–U+00FF; emojis throw in Chrome/Edge
 - Uses blob URL + synchronous `a.click()` — avoids jsPDF's internal `setTimeout` which loses user gesture context in Chrome
