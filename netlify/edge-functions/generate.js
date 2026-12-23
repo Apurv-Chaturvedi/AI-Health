@@ -62,6 +62,8 @@ function validate(p) {
   };
   if (Object.values(out).some(v => v === null)) return null;
   if (out.cuisines.length < 1 || out.cuisines.length > 3) return null;
+  // Safety floor, matching the page: never plan below 1,500 kcal (male) / 1,200 kcal (female, other)
+  out.target = Math.max(out.target, out.gender === 'male' ? 1500 : 1200);
   return out;
 }
 

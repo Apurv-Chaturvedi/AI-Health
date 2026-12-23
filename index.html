@@ -19,7 +19,7 @@
       --gray-100:     #f3f4f6;
       --gray-200:     #e5e7eb;
       --gray-300:     #d1d5db;
-      --gray-400:     #9ca3af;
+      --gray-400:     #6b7280; /* was #9ca3af: too faint for text (fails WCAG AA contrast) */
       --gray-500:     #6b7280;
       --gray-600:     #4b5563;
       --gray-700:     #374151;
@@ -167,7 +167,7 @@
       padding: 11px 14px;
       border: 2px solid var(--gray-200);
       border-radius: var(--r);
-      font-size: 0.95rem;
+      font-size: 16px; /* 16px stops iPhone Safari zooming in on focus */
       color: var(--gray-800);
       background: var(--gray-50);
       outline: none;
@@ -581,6 +581,14 @@
     }
 
 
+    /* Keyboard focus ring (buttons had outline:none, cards were not focusable) */
+    .btn:focus-visible, .pill-btn:focus-visible, .u-btn:focus-visible, .d-tab:focus-visible,
+    .sel-card:focus-visible, .cuis-card:focus-visible, .meal-hd:focus-visible, .chip:focus-within {
+      outline: 3px solid var(--green); outline-offset: 2px;
+    }
+
+    .floor-note { font-size: 0.8rem; color: var(--gray-600); margin-top: 12px; text-align: center; line-height: 1.45; }
+
     /* Utility */
     .hidden { display: none !important; }
 
@@ -592,6 +600,7 @@
       .day-macros    { grid-template-columns: repeat(2, 1fr); }
       .chip-grid     { grid-template-columns: repeat(2, 1fr); }
       .card          { padding: 22px 14px; }
+      .tagline       { display: none; }
     }
 
     /* ── Email gate ── */
@@ -606,7 +615,7 @@
     .gate-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .gate-row input[type=email] {
       flex: 1 1 200px; padding: 12px 14px; border-radius: 12px;
-      border: 2px solid var(--gray-200); font: inherit; font-size: 0.95rem; min-width: 0;
+      border: 2px solid var(--gray-200); font: inherit; font-size: 16px; min-width: 0;
     }
     .gate-row input[type=email]:focus { outline: none; border-color: var(--green); }
     .gate-row .btn { flex: 0 0 auto; }
@@ -682,11 +691,11 @@
           <div class="field-input">
             <div id="ht-ftin">
               <div class="ftin-row">
-                <div class="suf-wrap"><input type="number" id="ht-ft" placeholder="5" min="3" max="8" /><span class="suf">ft</span></div>
-                <div class="suf-wrap"><input type="number" id="ht-in" placeholder="8" min="0" max="11" /><span class="suf">in</span></div>
+                <div class="suf-wrap"><input type="number" id="ht-ft" placeholder="5" min="3" max="8" aria-label="Height, feet" /><span class="suf">ft</span></div>
+                <div class="suf-wrap"><input type="number" id="ht-in" placeholder="8" min="0" max="11" aria-label="Height, inches" /><span class="suf">in</span></div>
               </div>
             </div>
-            <input type="number" id="ht-cm" placeholder="e.g. 172" min="100" max="250" class="hidden" />
+            <input type="number" id="ht-cm" placeholder="e.g. 172" min="100" max="250" class="hidden" aria-label="Height in centimetres" />
           </div>
           <div class="u-toggle">
             <button class="u-btn active" onclick="setHtUnit('ftin',this)">ft</button>
@@ -700,7 +709,7 @@
         <div class="field-label">Weight</div>
         <div class="unit-row">
           <div class="field-input suf-wrap">
-            <input type="number" id="wt" placeholder="e.g. 70" min="20" max="500" />
+            <input type="number" id="wt" placeholder="e.g. 70" min="20" max="500" aria-label="Weight" />
             <span class="suf" id="wt-suf">kg</span>
           </div>
           <div class="u-toggle">
@@ -868,7 +877,7 @@
   <div class="panel" id="p4">
 
     <!-- Loading -->
-    <div class="card" id="s4-loading">
+    <div class="card" id="s4-loading" role="status" aria-live="polite">
       <div class="loading-wrap">
         <div class="spinner"></div>
         <div class="loading-title">Crafting your 7-day plan…</div>
@@ -879,6 +888,7 @@
         <div class="stat-item"><div class="stat-val" id="ld-tdee">—</div><div class="stat-lbl">TDEE (cal/day)</div></div>
         <div class="stat-item"><div class="stat-val" id="ld-target">—</div><div class="stat-lbl">Your Target</div></div>
       </div>
+      <p class="floor-note hidden"></p>
     </div>
 
     <!-- Error -->
@@ -886,7 +896,7 @@
       <div class="err-state">
         <div class="err-icon">⚠️</div>
         <div class="err-title">Couldn't generate your plan</div>
-        <div class="err-body" id="err-detail"></div>
+        <div class="err-body" id="err-detail" role="alert"></div>
         <button class="btn btn-primary" onclick="generate()">Try Again</button>
         <div style="margin-top:10px">
           <button class="btn btn-secondary" onclick="goStep(1)">← Start Over</button>
@@ -903,6 +913,7 @@
           <div class="stat-item"><div class="stat-val" id="pl-tdee">—</div><div class="stat-lbl">TDEE</div></div>
           <div class="stat-item"><div class="stat-val" id="pl-target">—</div><div class="stat-lbl">Daily Target</div></div>
         </div>
+        <p class="floor-note hidden"></p>
       </div>
 
       <div class="card">
@@ -916,10 +927,10 @@
           <div class="gate-sub">Enter your email to see Tuesday–Sunday and download your plan as a PDF. Free, instant, no spam.</div>
           <form id="gate-form" onsubmit="submitLead(event)" novalidate>
             <div class="gate-row">
-              <input type="email" id="gate-email" placeholder="you@email.com" autocomplete="email" required />
+              <input type="email" id="gate-email" placeholder="you@email.com" autocomplete="email" required aria-label="Email address" />
               <button type="submit" class="btn btn-primary" id="gate-btn">Unlock plan →</button>
             </div>
-            <div class="err-msg" id="gate-e">Please enter a valid email address</div>
+            <div class="err-msg" id="gate-e" role="alert">Please enter a valid email address</div>
             <label class="gate-consent">
               <input type="checkbox" id="gate-consent" />
               <span>Also send me occasional health &amp; lifestyle tips from Apurv. Unsubscribe anytime.</span>
@@ -998,6 +1009,27 @@ const S = {
   bmr:0, tdee:0, target:0, plan:null, day:0
 };
 
+/* ── Escape text from the AI before putting it in the page ── */
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n) : 0; };
+
+/* ── Make clickable cards work with keyboard and screen readers ── */
+function makeKeyboardable(el) {
+  if (el.dataset.kb) return;
+  el.dataset.kb = '1';
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+  });
+}
+function syncPressed() {
+  document.querySelectorAll('.sel-card, .cuis-card').forEach(c => c.setAttribute('aria-pressed', c.classList.contains('picked')));
+  document.querySelectorAll('.pill-btn, .u-btn').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('active')));
+  document.querySelectorAll('.cuis-card').forEach(c => c.setAttribute('aria-disabled', c.classList.contains('locked')));
+}
+document.addEventListener('click', () => setTimeout(syncPressed, 0));
+
 /* ── Build cuisine grid ── */
 document.addEventListener('DOMContentLoaded', () => {
   const g = document.getElementById('cuis-grid');
@@ -1009,6 +1041,8 @@ document.addEventListener('DOMContentLoaded', () => {
     el.addEventListener('click', () => toggleCuisine(c.name, el));
     g.appendChild(el);
   });
+  document.querySelectorAll('.sel-card, .cuis-card').forEach(makeKeyboardable);
+  syncPressed();
 });
 
 /* ── Navigation ── */
@@ -1117,7 +1151,7 @@ function step1Next() {
   if (S.htUnit === 'ftin') {
     const ft = parseInt(document.getElementById('ht-ft').value) || 0;
     const inn = parseInt(document.getElementById('ht-in').value) || 0;
-    if (!ft || ft < 3 || ft > 8) { showE('ht-e'); ok=false; }
+    if (!ft || ft < 3 || ft > 8 || inn < 0 || inn > 11) { showE('ht-e'); ok=false; }
     else { hideE('ht-e'); S.htFt=ft; S.htIn=inn; }
   } else {
     const cm = parseInt(document.getElementById('ht-cm').value);
@@ -1126,7 +1160,8 @@ function step1Next() {
   }
 
   const wt = parseFloat(document.getElementById('wt').value);
-  if (!wt || wt < 20) { showE('wt-e'); setErr(document.getElementById('wt'),true); ok=false; }
+  const [wMin, wMax] = S.wtUnit === 'kg' ? [30, 300] : [66, 660];
+  if (!wt || wt < wMin || wt > wMax) { showE('wt-e', `Please enter a weight between ${wMin} and ${wMax} ${S.wtUnit}`); setErr(document.getElementById('wt'),true); ok=false; }
   else { hideE('wt-e'); setErr(document.getElementById('wt'),false); S.wt=wt; }
 
   if (!S.activity) { showE('act-e'); ok=false; }
@@ -1163,6 +1198,14 @@ async function generate() {
   S.bmr    = computeBMR();
   S.tdee   = computeTDEE(S.bmr);
   S.target = S.goal==='lose' ? S.tdee-300 : S.goal==='gain' ? S.tdee+300 : S.tdee;
+  // Safety floor: don't plan below common minimums (1,500 kcal men, 1,200 kcal women/other)
+  S.floor   = S.gender === 'male' ? 1500 : 1200;
+  S.floored = S.target < S.floor;
+  if (S.floored) S.target = S.floor;
+  document.querySelectorAll('.floor-note').forEach(n => {
+    n.textContent = `Your target is set to ${S.floor.toLocaleString()} cal, the lowest daily amount we plan for without medical advice.`;
+    n.classList.toggle('hidden', !S.floored);
+  });
 
   goStep(4);
   document.getElementById('s4-loading').classList.remove('hidden');
@@ -1198,9 +1241,11 @@ async function generate() {
 
     // Strip markdown fences if present
     const clean = raw.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'').trim();
-    const parsed = JSON.parse(clean);
+    let parsed;
+    try { parsed = JSON.parse(clean); }
+    catch { throw new Error('Your plan came back incomplete. Please try again.'); }
 
-    if (!parsed.weekPlan || !Array.isArray(parsed.weekPlan)) throw new Error('Unexpected response format.');
+    if (!Array.isArray(parsed.weekPlan) || parsed.weekPlan.length < 7) throw new Error('Your plan came back incomplete. Please try again.');
     S.plan = parsed.weekPlan;
     renderPlan();
 
@@ -1226,7 +1271,7 @@ function renderPlan() {
   S.plan.forEach((d, i) => {
     const t = document.createElement('button');
     t.className = 'd-tab' + (i===0 ? ' active' : '');
-    t.textContent = d.day.slice(0,3) + (!UNLOCKED && i > 0 ? ' 🔒' : '');
+    t.textContent = String(d.day || `Day ${i+1}`).slice(0,3) + (!UNLOCKED && i > 0 ? ' 🔒' : '');
     if (!UNLOCKED && i > 0) t.classList.add('locked');
     t.addEventListener('click', () => showDay(i));
     tabsEl.appendChild(t);
@@ -1245,7 +1290,7 @@ function updateGate() {
   const btn = document.getElementById('pdf-btn');
   if (btn) btn.textContent = !UNLOCKED ? '🔒 Unlock PDF' : (IN_IFRAME ? '↗ View PDF in new tab' : '⬇ Download PDF');
   document.querySelectorAll('.d-tab').forEach((t, i) => {
-    if (UNLOCKED && S.plan) { t.classList.remove('locked'); t.textContent = S.plan[i].day.slice(0,3); }
+    if (UNLOCKED && S.plan) { t.classList.remove('locked'); t.textContent = String(S.plan[i]?.day || `Day ${i+1}`).slice(0,3); }
   });
   if (PRIVACY_URL) {
     const f = document.getElementById('gate-fine');
@@ -1281,7 +1326,7 @@ async function submitLead(e) {
     'goal': S.goal || '',
     'diet': S.diet || '',
     'cuisines': S.cuisines.join(', '),
-    'source': (IN_IFRAME ? 'embed' : 'direct') + (document.referrer ? ' | ' + document.referrer : ''),
+    'source': (IN_IFRAME ? 'embed' : 'direct') + (document.referrer ? ' | ' + (() => { try { return new URL(document.referrer).origin; } catch { return ''; } })() : ''),
     'bot-field': document.getElementById('gate-bot').value,
   });
 
@@ -1312,10 +1357,10 @@ function showDay(idx) {
   const d = S.plan[idx];
 
   document.getElementById('day-macros').innerHTML = `
-    <div class="dm-item"><div class="dm-val hi">${(d.totalCalories||0).toLocaleString()}</div><div class="dm-lbl">Calories</div></div>
-    <div class="dm-item"><div class="dm-val">${d.totalProtein||0}g</div><div class="dm-lbl">Protein</div></div>
-    <div class="dm-item"><div class="dm-val">${d.totalCarbs||0}g</div><div class="dm-lbl">Carbs</div></div>
-    <div class="dm-item"><div class="dm-val">${d.totalFat||0}g</div><div class="dm-lbl">Fat</div></div>
+    <div class="dm-item"><div class="dm-val hi">${num(d.totalCalories).toLocaleString()}</div><div class="dm-lbl">Calories</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalProtein)}g</div><div class="dm-lbl">Protein</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalCarbs)}g</div><div class="dm-lbl">Carbs</div></div>
+    <div class="dm-item"><div class="dm-val">${num(d.totalFat)}g</div><div class="dm-lbl">Fat</div></div>
   `;
 
   const list = document.getElementById('meal-list');
@@ -1335,21 +1380,21 @@ function showDay(idx) {
     const card = document.createElement('div');
     card.className = 'meal-card';
 
-    const ings = (m.ingredients||[]).map(i => `<li>${i}</li>`).join('');
-    const steps = (m.instructions||[]).map((s,i) => `<li><span class="step-num">${i+1}</span>${s}</li>`).join('');
+    const ings = (Array.isArray(m.ingredients) ? m.ingredients : []).map(i => `<li>${esc(i)}</li>`).join('');
+    const steps = (Array.isArray(m.instructions) ? m.instructions : []).map((s,i) => `<li><span class="step-num" aria-hidden="true">${i+1}</span>${esc(s)}</li>`).join('');
 
     card.innerHTML = `
-      <div class="meal-hd" onclick="this.closest('.meal-card').classList.toggle('open')">
+      <div class="meal-hd" aria-expanded="false" onclick="const c=this.closest('.meal-card'); c.classList.toggle('open'); this.setAttribute('aria-expanded', c.classList.contains('open'))">
         <span class="meal-badge">${label}</span>
-        <span class="meal-emoji">${m.emoji||def}</span>
+        <span class="meal-emoji" aria-hidden="true">${esc(m.emoji||def)}</span>
         <div class="meal-info">
-          <div class="meal-name">${m.name}</div>
-          <div class="meal-meta">${m.calories} cal &middot; ${m.protein}g protein${m.prepTime ? ' &middot; '+m.prepTime : ''}</div>
+          <div class="meal-name">${esc(m.name)}</div>
+          <div class="meal-meta">${num(m.calories)} cal &middot; ${num(m.protein)}g protein${m.prepTime ? ' &middot; '+esc(m.prepTime) : ''}</div>
         </div>
-        <span class="meal-chev">▾</span>
+        <span class="meal-chev" aria-hidden="true">▾</span>
       </div>
       <div class="meal-body">
-        ${m.prepTime ? `<div class="prep-badge">⏱ Prep: ${m.prepTime}</div>` : ''}
+        ${m.prepTime ? `<div class="prep-badge">⏱ Prep: ${esc(m.prepTime)}</div>` : ''}
         <div class="recipe-sec">
           <div class="recipe-sec-title">Ingredients</div>
           <ul class="ing-list">${ings}</ul>
@@ -1361,6 +1406,7 @@ function showDay(idx) {
       </div>`;
 
     list.appendChild(card);
+    makeKeyboardable(card.querySelector('.meal-hd'));
   });
 }
 
@@ -1380,7 +1426,11 @@ function downloadPDF() {
 
 function _buildPDF() {
   // Strip emojis and characters outside Latin-1 (jsPDF Helvetica only supports up to U+00FF)
-  const safe = (str) => (str || '').replace(/[^\x00-\xFF]/g, '').trim();
+  const safe = (str) => String(str ?? '')
+    .replace(/[\u2212\u2013\u2014]/g, '-')     // minus, en dash, em dash
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2026/g, '...').replace(/\u2022/g, '-')
+    .replace(/[^\x00-\xFF]/g, '').trim();
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -1400,7 +1450,7 @@ function _buildPDF() {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('AI Health — Your 7-Day Meal Plan', margin, 17);
+  doc.text(safe('AI Health — Your 7-Day Meal Plan'), margin, 17);
   y = 32;
 
   doc.setFont('helvetica', 'normal');
@@ -1423,11 +1473,11 @@ function _buildPDF() {
   doc.text(`${S.bmr.toLocaleString()} cal`, margin + 4, y + 15);
   doc.text(`${S.tdee.toLocaleString()} cal`, margin + 46, y + 15);
   doc.text(`${S.target.toLocaleString()} cal`, margin + 92, y + 15);
-  doc.text(goalLabel, margin + 138, y + 15);
+  doc.text(safe(goalLabel), margin + 138, y + 15);
   y += 26;
 
   doc.setFontSize(8); doc.setTextColor(...MID);
-  doc.text(`Diet: ${dietLabel}   |   Cuisines: ${S.cuisines.join(', ')}${S.excl.length ? '   |   Excluding: ' + S.excl.join(', ') : ''}`, margin, y);
+  doc.text(safe(`Diet: ${dietLabel}   |   Cuisines: ${S.cuisines.join(', ')}${S.excl.length ? '   |   Excluding: ' + S.excl.join(', ') : ''}`), margin, y);
   y += 10;
 
   const MEAL_ORDER = ['breakfast','lunch','dinner','snack'];
@@ -1440,7 +1490,7 @@ function _buildPDF() {
     doc.setFillColor(...GREEN);
     doc.roundedRect(margin, y, contentW, 9, 2, 2, 'F');
     doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(10);
-    doc.text(day.day, margin + 4, y + 6.2);
+    doc.text(safe(day.day), margin + 4, y + 6.2);
     doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
     doc.text(`${(day.totalCalories||0).toLocaleString()} cal  ·  ${day.totalProtein||0}g protein  ·  ${day.totalCarbs||0}g carbs  ·  ${day.totalFat||0}g fat`, pageW - margin - 3, y + 6.2, { align:'right' });
     y += 12;
@@ -1457,7 +1507,7 @@ function _buildPDF() {
       doc.setTextColor(...DARK); doc.setFontSize(8.5);
       doc.text(safe(m.name), margin + 28, y + 5.3);
       doc.setTextColor(...MID); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
-      doc.text(`${m.calories} cal · ${m.protein}g protein${m.prepTime ? ' · ' + m.prepTime : ''}`, pageW - margin - 3, y + 5.3, { align:'right' });
+      doc.text(safe(`${num(m.calories)} cal · ${num(m.protein)}g protein${m.prepTime ? ' · ' + m.prepTime : ''}`), pageW - margin - 3, y + 5.3, { align:'right' });
       y += 11;
 
       // Ingredients
